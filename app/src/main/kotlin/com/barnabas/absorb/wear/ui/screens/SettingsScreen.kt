@@ -40,6 +40,7 @@ import com.barnabas.absorb.wear.sleep.SleepWatch
 import androidx.wear.compose.material.dialog.Dialog
 import com.barnabas.absorb.wear.auth.CredentialStore
 import com.barnabas.absorb.wear.download.AutoDownload
+import com.barnabas.absorb.wear.download.DeleteFinished
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.sync.PhoneAuthClient
@@ -74,6 +75,8 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
     val autoDownload by AutoDownload.enabled.collectAsState()
     val autoPhone by AutoDownload.phoneDownloads.collectAsState()
     val autoPlayed by AutoDownload.played.collectAsState()
+    val deleteOwn by DeleteFinished.own.collectAsState()
+    val deletePhone by DeleteFinished.phone.collectAsState()
     val settings by PlaybackManager.settingsFlow.collectAsState()
     val skips by PlaybackManager.skipsFlow.collectAsState()
     val playback by PlaybackManager.uiState.collectAsState()
@@ -354,6 +357,29 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+        item {
+            // The phone's choice can't be turned off here, only by leaving
+            // "Follow the phone" or in Absorb on the phone.
+            val fromPhone = follow && deletePhone
+            ToggleChip(
+                checked = fromPhone || deleteOwn,
+                onCheckedChange = { if (!fromPhone) DeleteFinished.setOwn(it) },
+                enabled = !fromPhone,
+                label = { Text("Delete finished") },
+                secondaryLabel = {
+                    Text(
+                        when {
+                            fromPhone -> "On in Absorb on the phone"
+                            deleteOwn -> "Removed once played to the end"
+                            else -> "Off"
+                        },
+                    )
+                },
+                toggleControl = { Switch(checked = fromPhone || deleteOwn, enabled = !fromPhone) },
+                colors = ToggleChipDefaults.toggleChipColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         item {
             Chip(

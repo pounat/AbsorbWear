@@ -192,6 +192,7 @@ class PlayerSyncService : WearableListenerService() {
                     speedPresets = state.speedPresets.ifEmpty { PlaybackManager.settings.speedPresets },
                 ),
             )
+            com.barnabas.absorb.wear.download.DeleteFinished.adoptPhone(state.deleteFinished)
             if (state.hasBook) PlaybackManager.adoptSpeed(state.speed)
             PhoneTheme.adopt(state.themeColor)
             CoverVersions.note(state.itemId, state.coverVersion)

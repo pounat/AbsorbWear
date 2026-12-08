@@ -61,6 +61,8 @@ data class PlayerState(
     val coverVersion: Long = 0L,
     /** The app icon color picked on the phone, null from older phone builds. */
     val appIcon: String? = null,
+    /** The phone's "Delete finished downloads"; false from older phone builds. */
+    val deleteFinished: Boolean = false,
     /** Epoch millis the phone wrote this snapshot. */
     val issuedAt: Long = 0L,
 ) {

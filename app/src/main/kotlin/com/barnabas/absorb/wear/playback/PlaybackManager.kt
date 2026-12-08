@@ -1064,10 +1064,16 @@ object PlaybackManager {
                 keepPendingSync(c, sid, durationSec, listened, durationSec)
             }
         }
+        val finished = _selection.value
         _player.value?.clearMediaItems()
         _selection.value = null
         _uiState.value = PlaybackUiState(speed = _uiState.value.speed)
         stopServiceHook?.invoke()
+        if (finished != null) {
+            com.barnabas.absorb.wear.download.DeleteFinished.onFinished(
+                com.barnabas.absorb.wear.download.keepKey(finished.itemId, finished.episodeId),
+            )
+        }
     }
 
     /** Best-effort final sync + close with whatever we last knew. Runs

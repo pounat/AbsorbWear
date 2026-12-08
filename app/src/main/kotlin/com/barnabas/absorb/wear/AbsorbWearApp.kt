@@ -49,6 +49,7 @@ class AbsorbWearApp : Application() {
         FaceActionStore.init(this)
         PhoneAutoOpen.init(this)
         AutoDownload.init(this)
+        com.barnabas.absorb.wear.download.DeleteFinished.init(this)
         WatchSessionLog.init(this)
         SleepWatch.init(this)
         PhoneTheme.init(this)
