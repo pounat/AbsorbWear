@@ -49,6 +49,9 @@ object WearPaths {
     const val PLAYER_CMD_STOP = "/absorb/player/cmd/stop"
     /** JSON `{"speed":x}`: the phone's playback speed. */
     const val PLAYER_CMD_SPEED = "/absorb/player/cmd/speed"
+    /** Asks the phone to say which build it is on and where that build's
+     *  watch app is; it answers with [APP_UPDATE]. Empty payload. */
+    const val PLAYER_CMD_CHECK_UPDATE = "/absorb/player/cmd/check-update"
     /** Asks the phone to open the watch app through Wear OS, which may
      *  start an activity here when the watch itself may not. The phone
      *  opens `absorbwear://<applicationId>/phone` on the sending node. */
@@ -79,6 +82,16 @@ object WearPaths {
      *  [{"itemId","episodeId","title","author"}]}`. Under the player prefix
      *  so the one listener service hears it. */
     const val PLAYER_DOWNLOADS = "/absorb/player/downloads/v1"
+
+    /** Persisted DataItem with the phone's offer of its own build for the
+     *  watch app: JSON `{"build":n,"versionName":"..","url":".."}`. Under
+     *  the player prefix so the one listener service hears it. */
+    const val APP_UPDATE = "/absorb/player/update/v1"
+
+    /** Watch -> phone persisted DataItem describing the watch app: JSON
+     *  `{"versionCode":n,"canUpdate":bool,"enabled":bool,"allowed":bool,
+     *  "packageName":".."}`. */
+    const val WATCH_APP = "/absorb/watch/app/v1"
 
     /** Prefix for all player commands — used by the phone's manifest
      *  filter so we don't have to register one entry per cmd path. */

@@ -44,6 +44,7 @@ class PlayerCommandClient(context: Context) {
 
     /** Ask the phone to open this app on the watch; see [PhoneAutoOpen]. */
     suspend fun openWatchApp() = send(WearPaths.PLAYER_CMD_OPEN_WATCH)
+    suspend fun checkUpdate() = send(WearPaths.PLAYER_CMD_CHECK_UPDATE)
 
     /** Ask the phone to start playback of a specific item (replaces any
      *  current session). Payload is JSON because empty messages can't

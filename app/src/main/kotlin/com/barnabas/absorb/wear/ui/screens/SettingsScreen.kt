@@ -33,6 +33,7 @@ import androidx.wear.compose.material.StepperDefaults
 import androidx.wear.compose.material.Switch
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.ToggleChip
+import com.barnabas.absorb.wear.update.WatchUpdate
 import androidx.wear.compose.material.ToggleChipDefaults
 import android.Manifest
 import android.content.pm.PackageManager
@@ -86,6 +87,10 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
     val openOnPhonePlay by PhoneAutoOpen.enabled.collectAsState()
     val sleepPause by SleepWatch.enabled.collectAsState()
     val sleepNote by SleepWatch.lastEvent.collectAsState()
+    val autoUpdate by WatchUpdate.enabled.collectAsState()
+    val updateAllowed by WatchUpdate.allowed.collectAsState()
+    val updateStatus by WatchUpdate.status.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { WatchUpdate.refresh() }
     val askActivity = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         SleepWatch.setEnabled(granted)
     }
@@ -452,6 +457,48 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        if (WatchUpdate.available) {
+            item { SectionLabel("Updates") }
+            item {
+                ToggleChip(
+                    checked = autoUpdate,
+                    onCheckedChange = { WatchUpdate.setEnabled(it) },
+                    label = { Text("Auto update") },
+                    secondaryLabel = {
+                        Text(
+                            when {
+                                !autoUpdate -> "Off"
+                                updateAllowed -> "On"
+                                else -> "Needs permission"
+                            },
+                        )
+                    },
+                    toggleControl = { Switch(checked = autoUpdate) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                Chip(
+                    onClick = { WatchUpdate.check() },
+                    label = { Text("Check for update") },
+                    secondaryLabel = { Text(updateStatus ?: "Asks Absorb on the phone") },
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (!updateAllowed && (autoUpdate || updateStatus == "Needs permission")) {
+                item {
+                    Text(
+                        "The watch has no switch for this. Connect it to a computer with adb and run once:\n\n" +
+                            WatchUpdate.allowCommand,
+                        style = androidx.wear.compose.material.MaterialTheme.typography.caption2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
         item { SectionLabel("Account") }
         item {

@@ -17,4 +17,9 @@
     <string name="downloads_channel_description">Progress while a book is being kept on the watch</string>
     <string name="downloads_in_progress">Downloading</string>
     <string name="downloads_count">Downloading %1$d books</string>
+    <string name="updates_channel_name">App updates</string>
+    <string name="update_ready_title">Update ready</string>
+    <string name="update_ready_text">Tap to install it</string>
+    <string name="update_done_title">Absorb was updated</string>
+    <string name="update_done_text">Now on %1$s</string>
 </resources>

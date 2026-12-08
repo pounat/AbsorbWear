@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
             // material3 (1.5+) so it'd force a dependency bump.
             Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
                 AbsorbApp()
+                com.barnabas.absorb.wear.update.UpdateNotice()
             }
         }
     }

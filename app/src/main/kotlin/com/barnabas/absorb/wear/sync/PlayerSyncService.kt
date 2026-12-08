@@ -49,6 +49,13 @@ class PlayerSyncService : WearableListenerService() {
                     }
                     continue
                 }
+                if (path.startsWith(WearPaths.APP_UPDATE)) {
+                    if (event.type == DataEvent.TYPE_CHANGED) {
+                        DataMapItem.fromDataItem(event.dataItem).dataMap.getByteArray(KEY_PAYLOAD)
+                            ?.let { com.barnabas.absorb.wear.update.WatchUpdate.onOffer(applicationContext, it) }
+                    }
+                    continue
+                }
                 if (path.startsWith(WearPaths.PLAYER_CHAPTERS)) {
                     if (event.type == DataEvent.TYPE_CHANGED) handleChapters(event)
                     continue

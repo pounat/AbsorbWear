@@ -54,6 +54,7 @@ class AbsorbWearApp : Application() {
         SleepWatch.init(this)
         PhoneTheme.init(this)
         ComplicationUpdater.init(this)
+        com.barnabas.absorb.wear.update.WatchUpdate.init(this)
         getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
