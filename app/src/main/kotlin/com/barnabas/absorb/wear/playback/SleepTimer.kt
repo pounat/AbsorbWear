@@ -14,8 +14,9 @@ import kotlinx.coroutines.launch
 /**
  * The watch's own sleep timer for a book playing here: a number of minutes
  * that count down only while playing, or the end of the current chapter.
- * When it is up the player pauses. Playing on the phone uses the phone's
- * timer instead, through commands.
+ * A minutes timer winds down over its last stretch ([WindDown]) and
+ * pauses at zero; a chapter timer just pauses. Playing on the phone uses
+ * the phone's timer instead, through commands.
  */
 object SleepTimer {
     private const val TAG = "AbsorbWearSleep"
@@ -51,17 +52,20 @@ object SleepTimer {
     fun addMinutes(minutes: Int) {
         val s = _state.value ?: return
         if (s.isChapter) return
+        WindDown.cancel()
         _state.value = s.copy(remainingMs = s.remainingMs + minutes * 60_000L)
     }
 
     fun cancel() {
         job?.cancel()
         job = null
+        WindDown.cancel()
         _state.value = null
     }
 
     private fun set(state: State) {
         job?.cancel()
+        WindDown.cancel()
         _state.value = state
         job = scope.launch {
             var last = System.currentTimeMillis()
@@ -82,6 +86,7 @@ object SleepTimer {
                         fire()
                         break
                     }
+                    if (!WindDown.running && left <= WindDown.lengthMs) WindDown.start(left)
                     _state.value = current.copy(remainingMs = left)
                 }
                 last = now
@@ -91,7 +96,7 @@ object SleepTimer {
 
     private fun fire() {
         Log.i(TAG, "sleep timer up, pausing")
-        if (PlaybackManager.uiState.value.isPlaying) PlaybackManager.playPause()
+        PlaybackManager.pause()
         _state.value = null
         job = null
     }

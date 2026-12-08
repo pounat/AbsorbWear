@@ -8,6 +8,8 @@ import androidx.health.services.client.HealthServices
 import androidx.health.services.client.data.PassiveListenerConfig
 import androidx.health.services.client.data.UserActivityState
 import com.barnabas.absorb.wear.playback.PlaybackManager
+import com.barnabas.absorb.wear.playback.SleepTimer
+import com.barnabas.absorb.wear.playback.WindDown
 import com.barnabas.absorb.wear.player.PlayerStateStore
 import com.barnabas.absorb.wear.sync.PlayerCommandClient
 import kotlinx.coroutines.CoroutineScope
@@ -25,8 +27,9 @@ import kotlin.math.abs
 /**
  * Pauses the book when the watch says its wearer is asleep. Health Services
  * reports the user activity state in the background; on the change to
- * asleep the watch's own player pauses and rewinds to where the book was
- * when sleep began, or the phone is told so its sleep timer does the same.
+ * asleep the spot in the book where sleep began is marked, the watch's own
+ * player winds down as its sleep timer would ([WindDown]), then pauses and
+ * rewinds to the mark; or the phone is told so it does the same.
  * Playing again soon after counts as a wrong call: the rewind is undone and
  * the watch keeps quiet for a while.
  */
@@ -165,17 +168,27 @@ object SleepWatch {
         val asleepSec = ((nowMs - sinceMs) / 1000).coerceIn(0L, MAX_ASLEEP_REWIND_SEC.toLong()).toInt()
         val itemId = ui.itemId
         if (ui.isPlaying && itemId != null) {
-            val from = ui.positionMs / 1000.0
-            val rewind = asleepSec + EXTRA_REWIND_SEC
-            val to = (from - rewind).coerceAtLeast(0.0)
-            Log.i(TAG, "asleep since ${stamp(sinceMs)}: pausing the watch at ${from.toInt()}s and rewinding ${rewind}s to ${to.toInt()}s")
-            PlaybackManager.playPause()
-            PlaybackManager.seekToSec(to)
-            pausedAtMs = nowMs
-            pausedItemId = itemId
-            rewoundFromSec = from
-            rewoundToSec = to
-            note("Paused the watch at ${stamp(nowMs)}, asleep since ${stamp(sinceMs)}")
+            // Book time runs at the speed, so time asleep covers more of it.
+            val mark = (ui.positionMs / 1000.0 - asleepSec * ui.speed).coerceAtLeast(0.0)
+            Log.i(TAG, "asleep since ${stamp(sinceMs)}: marked ${mark.toInt()}s, winding down the watch")
+            note("Asleep at ${stamp(sinceMs)}, winding down")
+            SleepTimer.cancel()
+            WindDown.start {
+                val now = PlaybackManager.uiState.value
+                if (now.itemId != itemId) {
+                    Log.i(TAG, "another book by the end of the wind down, not rewinding")
+                    return@start
+                }
+                val from = now.positionMs / 1000.0
+                val to = (mark - EXTRA_REWIND_SEC).coerceAtLeast(0.0)
+                Log.i(TAG, "paused the watch at ${from.toInt()}s, back to ${to.toInt()}s")
+                PlaybackManager.seekToSec(to)
+                pausedAtMs = System.currentTimeMillis()
+                pausedItemId = itemId
+                rewoundFromSec = from
+                rewoundToSec = to
+                note("Paused the watch at ${stamp(pausedAtMs)}, asleep since ${stamp(sinceMs)}")
+            }
             tellPhone(sinceMs, handled = true)
             return
         }

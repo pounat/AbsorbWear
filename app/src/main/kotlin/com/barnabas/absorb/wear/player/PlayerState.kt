@@ -63,6 +63,12 @@ data class PlayerState(
     val appIcon: String? = null,
     /** The phone's "Delete finished downloads"; false from older phone builds. */
     val deleteFinished: Boolean = false,
+    /** The phone's sleep wind down: fade the volume, its length, the chime
+     *  and how loud (0.5 to 3, the phone's slider). */
+    val sleepFadeOut: Boolean = true,
+    val sleepFadeSec: Int = 30,
+    val sleepChime: Boolean = false,
+    val sleepChimeVolume: Double = 2.0,
     /** Epoch millis the phone wrote this snapshot. */
     val issuedAt: Long = 0L,
 ) {

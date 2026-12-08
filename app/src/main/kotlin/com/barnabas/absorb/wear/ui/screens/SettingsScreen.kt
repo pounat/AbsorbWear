@@ -23,6 +23,9 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Stepper
@@ -51,8 +54,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Where the watch is signed in, the playback settings it follows from the
- * phone (shown, not editable, until "follow the phone" is turned off and
- * the watch keeps its own), and sign out. A number opens a stepper over
+ * phone (folded away and read only until "follow the phone" is turned
+ * off and the watch keeps its own), and sign out. A number opens a stepper over
  * the screen; the crown or the buttons change it, swiping back keeps it.
  */
 private class ValueEdit(
@@ -87,6 +90,8 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
         SleepWatch.setEnabled(granted)
     }
     var editing by remember { mutableStateOf<ValueEdit?>(null) }
+    // Followed settings can only be looked at, so they stay folded away.
+    var showFollowed by remember { mutableStateOf(false) }
 
     val mutedChip = ChipDefaults.chipColors(
         backgroundColor = MaterialTheme.colors.surface,
@@ -123,162 +128,220 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        item {
-            Chip(
-                onClick = { if (!follow) PlaybackManager.cycleSpeed() },
-                enabled = !follow,
-                label = { Text("Speed") },
-                secondaryLabel = { Text(formatSpeed(playback.speed)) },
-                colors = mutedChip,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        if (follow) {
+            item {
+                Chip(
+                    onClick = { showFollowed = !showFollowed },
+                    label = { Text(if (showFollowed) "Hide the phone's settings" else "Show the phone's settings") },
+                    icon = {
+                        Icon(
+                            if (showFollowed) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                        )
+                    },
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
-        item {
-            Chip(
-                onClick = {
-                    editing = ValueEdit("Skip back", skips.first, 5..120 step 5, ::seconds) {
-                        PlaybackManager.setSkips(it, PlaybackManager.skipsFlow.value.second)
-                    }
-                },
-                enabled = !follow,
-                label = { Text("Skip back") },
-                secondaryLabel = { Text(seconds(skips.first)) },
-                colors = mutedChip,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item {
-            Chip(
-                onClick = {
-                    editing = ValueEdit("Skip forward", skips.second, 5..180 step 5, ::seconds) {
-                        PlaybackManager.setSkips(PlaybackManager.skipsFlow.value.first, it)
-                    }
-                },
-                enabled = !follow,
-                label = { Text("Skip forward") },
-                secondaryLabel = { Text(seconds(skips.second)) },
-                colors = mutedChip,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item {
-            ToggleChip(
-                checked = settings.autoRewindEnabled,
-                onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(autoRewindEnabled = it)) },
-                enabled = !follow,
-                label = { Text("Auto rewind") },
-                secondaryLabel = {
-                    Text(
-                        if (settings.autoRewindEnabled) "${settings.autoRewindMinSec.toInt()}–${settings.autoRewindMaxSec.toInt()}s after a pause"
-                        else "Off",
+        if (!follow || showFollowed) {
+            item {
+                Chip(
+                    onClick = { if (!follow) PlaybackManager.cycleSpeed() },
+                    enabled = !follow,
+                    label = { Text("Speed") },
+                    secondaryLabel = { Text(formatSpeed(playback.speed)) },
+                    colors = mutedChip,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                Chip(
+                    onClick = {
+                        editing = ValueEdit("Skip back", skips.first, 5..120 step 5, ::seconds) {
+                            PlaybackManager.setSkips(it, PlaybackManager.skipsFlow.value.second)
+                        }
+                    },
+                    enabled = !follow,
+                    label = { Text("Skip back") },
+                    secondaryLabel = { Text(seconds(skips.first)) },
+                    colors = mutedChip,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                Chip(
+                    onClick = {
+                        editing = ValueEdit("Skip forward", skips.second, 5..180 step 5, ::seconds) {
+                            PlaybackManager.setSkips(PlaybackManager.skipsFlow.value.first, it)
+                        }
+                    },
+                    enabled = !follow,
+                    label = { Text("Skip forward") },
+                    secondaryLabel = { Text(seconds(skips.second)) },
+                    colors = mutedChip,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                ToggleChip(
+                    checked = settings.autoRewindEnabled,
+                    onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(autoRewindEnabled = it)) },
+                    enabled = !follow,
+                    label = { Text("Auto rewind") },
+                    secondaryLabel = {
+                        Text(
+                            if (settings.autoRewindEnabled) "${settings.autoRewindMinSec.toInt()}–${settings.autoRewindMaxSec.toInt()}s after a pause"
+                            else "Off",
+                        )
+                    },
+                    toggleControl = { Switch(checked = settings.autoRewindEnabled, enabled = !follow) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (settings.autoRewindEnabled) {
+                // The rewind grows from the shortest to the longest over an
+                // hour's pause; nothing happens for a pause shorter than the delay.
+                item {
+                    Chip(
+                        onClick = {
+                            editing = ValueEdit("Shortest rewind", settings.autoRewindMinSec.toInt(), 0..60, ::seconds) { v ->
+                                val s = PlaybackManager.settingsFlow.value
+                                PlaybackManager.setSettings(
+                                    s.copy(autoRewindMinSec = v.toDouble(), autoRewindMaxSec = maxOf(s.autoRewindMaxSec, v.toDouble())),
+                                )
+                            }
+                        },
+                        enabled = !follow,
+                        label = { Text("Shortest rewind") },
+                        secondaryLabel = { Text("${seconds(settings.autoRewindMinSec.toInt())} after a short pause") },
+                        colors = mutedChip,
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                },
-                toggleControl = { Switch(checked = settings.autoRewindEnabled, enabled = !follow) },
-                colors = ToggleChipDefaults.toggleChipColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (settings.autoRewindEnabled) {
-            // The rewind grows from the shortest to the longest over an
-            // hour's pause; nothing happens for a pause shorter than the delay.
+                }
+                item {
+                    Chip(
+                        onClick = {
+                            editing = ValueEdit("Longest rewind", settings.autoRewindMaxSec.toInt(), 0..60, ::seconds) { v ->
+                                val s = PlaybackManager.settingsFlow.value
+                                PlaybackManager.setSettings(
+                                    s.copy(autoRewindMaxSec = v.toDouble(), autoRewindMinSec = minOf(s.autoRewindMinSec, v.toDouble())),
+                                )
+                            }
+                        },
+                        enabled = !follow,
+                        label = { Text("Longest rewind") },
+                        secondaryLabel = { Text("${seconds(settings.autoRewindMaxSec.toInt())} after an hour") },
+                        colors = mutedChip,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    Chip(
+                        onClick = {
+                            editing = ValueEdit("Rewind after a pause of", settings.autoRewindDelaySec.toInt(), 0..10, ::pauseLength) { v ->
+                                PlaybackManager.setSettings(PlaybackManager.settingsFlow.value.copy(autoRewindDelaySec = v.toDouble()))
+                            }
+                        },
+                        enabled = !follow,
+                        label = { Text("Rewind after a pause of") },
+                        secondaryLabel = { Text(pauseLength(settings.autoRewindDelaySec.toInt())) },
+                        colors = mutedChip,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             item {
-                Chip(
-                    onClick = {
-                        editing = ValueEdit("Shortest rewind", settings.autoRewindMinSec.toInt(), 0..60, ::seconds) { v ->
-                            val s = PlaybackManager.settingsFlow.value
-                            PlaybackManager.setSettings(
-                                s.copy(autoRewindMinSec = v.toDouble(), autoRewindMaxSec = maxOf(s.autoRewindMaxSec, v.toDouble())),
-                            )
-                        }
-                    },
+                ToggleChip(
+                    checked = settings.autoRewindSessionStart,
+                    onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(autoRewindSessionStart = it)) },
                     enabled = !follow,
-                    label = { Text("Shortest rewind") },
-                    secondaryLabel = { Text("${seconds(settings.autoRewindMinSec.toInt())} after a short pause") },
-                    colors = mutedChip,
+                    label = { Text("Rewind on start") },
+                    secondaryLabel = { Text(if (settings.autoRewindSessionStart) "${settings.autoRewindMaxSec.toInt()}s when a book opens" else "Off") },
+                    toggleControl = { Switch(checked = settings.autoRewindSessionStart, enabled = !follow) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                ToggleChip(
+                    checked = settings.skipChapterBarrier,
+                    onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(skipChapterBarrier = it)) },
+                    enabled = !follow,
+                    label = { Text("Stop at chapter start") },
+                    secondaryLabel = { Text("When skipping back") },
+                    toggleControl = { Switch(checked = settings.skipChapterBarrier, enabled = !follow) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             item {
                 Chip(
                     onClick = {
-                        editing = ValueEdit("Longest rewind", settings.autoRewindMaxSec.toInt(), 0..60, ::seconds) { v ->
-                            val s = PlaybackManager.settingsFlow.value
-                            PlaybackManager.setSettings(
-                                s.copy(autoRewindMaxSec = v.toDouble(), autoRewindMinSec = minOf(s.autoRewindMinSec, v.toDouble())),
-                            )
+                        editing = ValueEdit("Sleep timer tap adds", settings.sleepAddMinutes, 1..30, ::minutes) { v ->
+                            PlaybackManager.setSettings(PlaybackManager.settingsFlow.value.copy(sleepAddMinutes = v))
                         }
                     },
                     enabled = !follow,
-                    label = { Text("Longest rewind") },
-                    secondaryLabel = { Text("${seconds(settings.autoRewindMaxSec.toInt())} after an hour") },
+                    label = { Text("Sleep timer tap adds") },
+                    secondaryLabel = { Text(minutes(settings.sleepAddMinutes)) },
                     colors = mutedChip,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             item {
-                Chip(
-                    onClick = {
-                        editing = ValueEdit("Rewind after a pause of", settings.autoRewindDelaySec.toInt(), 0..10, ::pauseLength) { v ->
-                            PlaybackManager.setSettings(PlaybackManager.settingsFlow.value.copy(autoRewindDelaySec = v.toDouble()))
-                        }
-                    },
+                ToggleChip(
+                    checked = settings.speedAdjustedTime,
+                    onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(speedAdjustedTime = it)) },
                     enabled = !follow,
-                    label = { Text("Rewind after a pause of") },
-                    secondaryLabel = { Text(pauseLength(settings.autoRewindDelaySec.toInt())) },
-                    colors = mutedChip,
+                    label = { Text("Time at speed") },
+                    secondaryLabel = { Text(if (settings.speedAdjustedTime) "Times shrink as speed rises" else "Real book time") },
+                    toggleControl = { Switch(checked = settings.speedAdjustedTime, enabled = !follow) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        }
-        item {
-            ToggleChip(
-                checked = settings.autoRewindSessionStart,
-                onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(autoRewindSessionStart = it)) },
-                enabled = !follow,
-                label = { Text("Rewind on start") },
-                secondaryLabel = { Text(if (settings.autoRewindSessionStart) "${settings.autoRewindMaxSec.toInt()}s when a book opens" else "Off") },
-                toggleControl = { Switch(checked = settings.autoRewindSessionStart, enabled = !follow) },
-                colors = ToggleChipDefaults.toggleChipColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item {
-            ToggleChip(
-                checked = settings.skipChapterBarrier,
-                onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(skipChapterBarrier = it)) },
-                enabled = !follow,
-                label = { Text("Stop at chapter start") },
-                secondaryLabel = { Text("When skipping back") },
-                toggleControl = { Switch(checked = settings.skipChapterBarrier, enabled = !follow) },
-                colors = ToggleChipDefaults.toggleChipColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item {
-            Chip(
-                onClick = {
-                    editing = ValueEdit("Sleep timer tap adds", settings.sleepAddMinutes, 1..30, ::minutes) { v ->
-                        PlaybackManager.setSettings(PlaybackManager.settingsFlow.value.copy(sleepAddMinutes = v))
-                    }
-                },
-                enabled = !follow,
-                label = { Text("Sleep timer tap adds") },
-                secondaryLabel = { Text(minutes(settings.sleepAddMinutes)) },
-                colors = mutedChip,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item {
-            ToggleChip(
-                checked = settings.speedAdjustedTime,
-                onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(speedAdjustedTime = it)) },
-                enabled = !follow,
-                label = { Text("Time at speed") },
-                secondaryLabel = { Text(if (settings.speedAdjustedTime) "Times shrink as speed rises" else "Real book time") },
-                toggleControl = { Switch(checked = settings.speedAdjustedTime, enabled = !follow) },
-                colors = ToggleChipDefaults.toggleChipColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            item {
+                ToggleChip(
+                    checked = settings.sleepFadeOut,
+                    onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(sleepFadeOut = it)) },
+                    enabled = !follow,
+                    label = { Text("Fade out") },
+                    secondaryLabel = { Text(if (settings.sleepFadeOut) "Before the sleep pause" else "Off") },
+                    toggleControl = { Switch(checked = settings.sleepFadeOut, enabled = !follow) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                ToggleChip(
+                    checked = settings.sleepChime,
+                    onCheckedChange = { if (!follow) PlaybackManager.setSettings(settings.copy(sleepChime = it)) },
+                    enabled = !follow,
+                    label = { Text("Chime") },
+                    secondaryLabel = { Text(if (settings.sleepChime) "Before the sleep pause" else "Off") },
+                    toggleControl = { Switch(checked = settings.sleepChime, enabled = !follow) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (settings.sleepFadeOut || settings.sleepChime) {
+                item {
+                    Chip(
+                        onClick = {
+                            editing = ValueEdit("Wind down", settings.sleepFadeSec, 10..60 step 5, ::seconds) { v ->
+                                PlaybackManager.setSettings(PlaybackManager.settingsFlow.value.copy(sleepFadeSec = v))
+                            }
+                        },
+                        enabled = !follow,
+                        label = { Text("Wind down") },
+                        secondaryLabel = { Text(seconds(settings.sleepFadeSec)) },
+                        colors = mutedChip,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
         item { SectionLabel("Sleep") }
         item {

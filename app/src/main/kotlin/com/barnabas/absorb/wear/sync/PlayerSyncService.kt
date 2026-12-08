@@ -190,6 +190,10 @@ class PlayerSyncService : WearableListenerService() {
                     speedAdjustedTime = state.speedAdjustedTime,
                     sleepAddMinutes = state.sleepAddMinutes,
                     speedPresets = state.speedPresets.ifEmpty { PlaybackManager.settings.speedPresets },
+                    sleepFadeOut = state.sleepFadeOut,
+                    sleepFadeSec = state.sleepFadeSec,
+                    sleepChime = state.sleepChime,
+                    sleepChimeVolume = state.sleepChimeVolume,
                 ),
             )
             com.barnabas.absorb.wear.download.DeleteFinished.adoptPhone(state.deleteFinished)

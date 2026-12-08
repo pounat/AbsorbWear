@@ -85,6 +85,11 @@ object PlaybackManager {
         val sleepAddMinutes: Int = 5,
         /** The speeds the speed button steps through, the phone's saved set. */
         val speedPresets: List<Float> = DEFAULT_SPEED_PRESETS,
+        /** The sleep wind down: see [WindDown]. */
+        val sleepFadeOut: Boolean = true,
+        val sleepFadeSec: Int = 30,
+        val sleepChime: Boolean = false,
+        val sleepChimeVolume: Double = 2.0,
     )
 
     private const val KEY_SETTINGS = "phone_settings"
@@ -591,6 +596,18 @@ object PlaybackManager {
         }
         player.playWhenReady = !player.playWhenReady
     }
+
+    /** Pauses if playing; never starts play, unlike [playPause]. */
+    fun pause() {
+        _player.value?.playWhenReady = false
+    }
+
+    /** The player's own volume, 0 to 1, which the sleep wind down eases down. */
+    var volume: Float
+        get() = _player.value?.volume ?: 1f
+        set(v) {
+            _player.value?.volume = v.coerceIn(0f, 1f)
+        }
 
     fun seekBack() = seekBy(-skipBackSec)
 
