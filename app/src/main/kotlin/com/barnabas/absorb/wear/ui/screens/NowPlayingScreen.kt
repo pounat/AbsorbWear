@@ -214,6 +214,7 @@ fun NowPlayingScreen(
             if (t == null || t.isChapter) onOpenSleep() else SleepTimer.addMinutes(settings.sleepAddMinutes)
         },
         playTarget = target,
+        watchHasOutput = outputName != null,
         onPlayOn = { pickerOpen = true },
         onPrevChapter = { PlaybackManager.previousChapter() },
         onNextChapter = { PlaybackManager.nextChapter() },

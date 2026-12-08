@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.HeadsetOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Stop
@@ -88,6 +89,8 @@ class PlayerActions(
     /** A tap on the running timer: more time, or the choices. */
     val onSleepTap: () -> Unit,
     val playTarget: PlayTarget,
+    /** False when the watch has no headphones to play through. */
+    val watchHasOutput: Boolean = true,
     val onPlayOn: () -> Unit,
     val onPrevChapter: () -> Unit,
     val onNextChapter: () -> Unit,
@@ -129,7 +132,11 @@ fun FaceActionChip(action: FaceAction, actions: PlayerActions, enabled: Boolean,
         FaceAction.DETAILS -> ChipSpec("Details", Icons.Rounded.Info, enabled, actions.onDetails)
         FaceAction.PLAY_ON -> ChipSpec(
             if (phone) "Phone" else "Watch",
-            if (phone) Icons.Rounded.Smartphone else Icons.Rounded.Watch,
+            when {
+                phone -> Icons.Rounded.Smartphone
+                !actions.watchHasOutput -> Icons.Rounded.HeadsetOff
+                else -> Icons.Rounded.Watch
+            },
             true,
             actions.onPlayOn,
         )

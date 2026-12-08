@@ -249,7 +249,7 @@ fun BookDetailsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        PlayTargetChip(target = target, onClick = { pickerOpen = true })
+                        PlayTargetChip(target = target, onClick = { pickerOpen = true }, hasOutput = outputName != null)
                         Box(contentAlignment = Alignment.Center) {
                             Button(
                                 onClick = { keep() },

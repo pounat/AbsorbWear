@@ -57,6 +57,7 @@ import com.barnabas.absorb.wear.download.DownloadStore
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.playback.PlaybackUiState
 import com.barnabas.absorb.wear.player.AudioOutput
+import com.barnabas.absorb.wear.ui.components.rememberAwaitingOutput
 import com.barnabas.absorb.wear.player.PlayerStateStore
 import com.barnabas.absorb.wear.player.WearMediaAutoLaunch
 import com.barnabas.absorb.wear.sync.PhoneAuthClient
@@ -109,6 +110,7 @@ fun SignedInScreen(
 
     // Audio outputs are asked once and then watched, not polled on every pass.
     var hasOutput by remember { mutableStateOf(AudioOutput.hasSuitableOutput(context)) }
+    val awaitingOutput = rememberAwaitingOutput(hasOutput) { }
     DisposableEffect(Unit) {
         val audio = context.getSystemService(AudioManager::class.java)
         val callback = object : AudioDeviceCallback() {
@@ -261,7 +263,10 @@ fun SignedInScreen(
                 Chip(
                     label = { Text("No headphones connected") },
                     secondaryLabel = { Text("Tap to choose output") },
-                    onClick = { AudioOutput.launchOutputSwitcher(context) },
+                    onClick = {
+                        awaitingOutput.value = true
+                        AudioOutput.launchOutputSwitcher(context)
+                    },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier
                         .fillMaxWidth()

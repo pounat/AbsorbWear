@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.HeadsetOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -136,7 +137,23 @@ fun PlayerMorePage(
             )
             FaceAction.BOOKMARKS -> ActionChip("Bookmarks", "Your saved spots", Icons.Rounded.Bookmarks, chipColors, enabled, actions.onBookmarks, modifier)
             FaceAction.DETAILS -> ActionChip("Details", "About this book", Icons.Rounded.Info, chipColors, enabled, actions.onDetails, modifier)
-            FaceAction.PLAY_ON -> ActionChip("Play on", if (phone) "Phone" else "Watch", if (phone) Icons.Rounded.Smartphone else Icons.Rounded.Watch, chipColors, true, actions.onPlayOn, modifier)
+            FaceAction.PLAY_ON -> {
+                val noOutput = !phone && !actions.watchHasOutput
+                ActionChip(
+                    "Play on",
+                    when {
+                        phone -> "Phone"
+                        noOutput -> "Watch, no headphones"
+                        else -> "Watch"
+                    },
+                    when {
+                        phone -> Icons.Rounded.Smartphone
+                        noOutput -> Icons.Rounded.HeadsetOff
+                        else -> Icons.Rounded.Watch
+                    },
+                    chipColors, true, actions.onPlayOn, modifier,
+                )
+            }
             FaceAction.STOP -> ActionChip("Stop", "End the session", Icons.Rounded.Stop, ChipDefaults.secondaryChipColors(), enabled, actions.onStop, modifier)
         }
     }

@@ -370,7 +370,7 @@ private fun BookCard(
                         ExpressiveSpinner(modifier = Modifier.size(30.dp), color = colors.accentSoft)
                     }
                 } else {
-                    PlayTargetChip(target = target, onClick = { pickerOpen = true })
+                    PlayTargetChip(target = target, onClick = { pickerOpen = true }, hasOutput = outputName != null)
                 }
                 Spacer(Modifier.height(4.dp))
                 val keptLine = when {
