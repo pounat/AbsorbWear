@@ -17,10 +17,17 @@ object CoverArt {
 
     fun url(creds: Credentials, itemId: String, width: Int = 240): String {
         val base = creds.serverUrl.removeSuffix("/")
-        return if (creds.isBookOrbit) {
+        val url = if (creds.isBookOrbit) {
             "$base/api/v1/books/$itemId/thumbnail?medium=audio"
         } else {
             "$base/api/items/$itemId/cover?width=$width"
         }
+        // It gives a changed cover a new address, so the image cache fetches
+        // it instead of handing back the old one. BookOrbit refuses any query
+        // parameter it doesn't know, so it gets its own cover-version one,
+        // "t"; Audiobookshelf ignores the extra "ts".
+        val version = CoverVersions.of(itemId)
+        if (version <= 0L) return url
+        return if (creds.isBookOrbit) "$url&t=$version" else "$url&ts=$version"
     }
 }

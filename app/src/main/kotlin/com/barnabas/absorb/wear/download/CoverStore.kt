@@ -9,6 +9,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import com.barnabas.absorb.wear.api.CoverVersions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Cover images kept with downloaded books, so the player and the list show
@@ -21,12 +25,23 @@ object CoverStore {
     fun file(itemId: String): File =
         File(CredentialStore.applicationContext.filesDir, "covers/${itemId.replace(Regex("[^A-Za-z0-9._-]"), "_")}.img")
 
-    /** The kept cover for [itemId], or null when there is none. */
-    fun existing(itemId: String): File? = file(itemId).takeIf { it.exists() && it.length() > 0 }
+    /**
+     * The kept cover for [itemId], or null when there is none, or when the
+     * cover has changed since it was kept: then a fresh copy is fetched in
+     * the background, and the server's is shown meanwhile.
+     */
+    fun existing(itemId: String): File? {
+        val kept = file(itemId).takeIf { it.exists() && it.length() > 0 } ?: return null
+        if (kept.lastModified() >= CoverVersions.of(itemId)) return kept
+        CredentialStore.credentials.value?.let { creds -> refreshScope.launch { save(creds, itemId) } }
+        return null
+    }
+
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     suspend fun save(creds: Credentials, itemId: String) = withContext(Dispatchers.IO) {
         val out = file(itemId)
-        if (out.exists() && out.length() > 0) return@withContext
+        if (out.exists() && out.length() > 0 && out.lastModified() >= CoverVersions.of(itemId)) return@withContext
         out.parentFile?.mkdirs()
         val live = CredentialStore.credentials.value?.takeIf { it.serverUrl == creds.serverUrl } ?: creds
         val conn = try {

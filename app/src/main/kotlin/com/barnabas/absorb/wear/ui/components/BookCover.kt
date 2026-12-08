@@ -27,6 +27,7 @@ import com.barnabas.absorb.wear.auth.CredentialStore
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.download.CoverStore
 import kotlinx.coroutines.delay
+import com.barnabas.absorb.wear.api.CoverVersions
 
 /**
  * A book cover. A downloaded book's cover comes from the copy kept on the
@@ -70,8 +71,10 @@ fun BookCover(
         attempt++
     }
 
-    val kept = remember(itemId, attempt) { CoverStore.existing(itemId) }
-    val request = remember(itemId, session.accessToken, session.customHeaders, attempt, network, kept) {
+    val versions by CoverVersions.versions.collectAsState()
+    val version = versions[itemId] ?: 0L
+    val kept = remember(itemId, attempt, version) { CoverStore.existing(itemId) }
+    val request = remember(itemId, session.accessToken, session.customHeaders, attempt, network, kept, version) {
         val builder = ImageRequest.Builder(context).crossfade(true)
         if (kept != null) {
             builder.data(kept)

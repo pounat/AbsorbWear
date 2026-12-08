@@ -22,6 +22,7 @@ import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.download.CoverStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.barnabas.absorb.wear.api.CoverVersions
 
 /** The colours the player dresses in: taken from the book's cover, with
  *  the app's teal until a cover has been read. */
@@ -39,8 +40,10 @@ fun rememberCoverColors(creds: Credentials?, itemId: String?): PlayerColors {
     val context = LocalContext.current
     val live by CredentialStore.credentials.collectAsState()
     var colors by remember(itemId) { mutableStateOf(fallback) }
+    val versions by CoverVersions.versions.collectAsState()
+    val version = itemId?.let { versions[it] } ?: 0L
 
-    LaunchedEffect(itemId, live?.accessToken) {
+    LaunchedEffect(itemId, live?.accessToken, version) {
         if (itemId == null || creds == null) return@LaunchedEffect
         val session = live?.takeIf { it.serverUrl == creds.serverUrl } ?: creds
         val kept = CoverStore.existing(itemId)

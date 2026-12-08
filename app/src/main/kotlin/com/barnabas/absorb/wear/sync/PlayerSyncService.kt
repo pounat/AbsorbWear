@@ -18,6 +18,7 @@ import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
+import com.barnabas.absorb.wear.api.CoverVersions
 import com.barnabas.absorb.wear.player.AppIcons
 import com.barnabas.absorb.wear.auth.CredentialStore
 
@@ -183,6 +184,7 @@ class PlayerSyncService : WearableListenerService() {
             )
             if (state.hasBook) PlaybackManager.adoptSpeed(state.speed)
             PhoneTheme.adopt(state.themeColor)
+            CoverVersions.note(state.itemId, state.coverVersion)
             // The icon picked on the phone, so the watch's launcher matches.
             runCatching { AppIcons.adopt(CredentialStore.applicationContext, state.appIcon) }
         }

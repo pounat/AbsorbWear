@@ -54,6 +54,8 @@ data class PlayerState(
     val speedPresets: List<Float> = emptyList(),
     /** The phone app's theme colour as ARGB; zero when it sent none. */
     val themeColor: Long = 0L,
+    /** When this book's cover last changed on the phone's side, in ms. */
+    val coverVersion: Long = 0L,
     /** The app icon color picked on the phone, null from older phone builds. */
     val appIcon: String? = null,
     /** Epoch millis the phone wrote this snapshot. */
