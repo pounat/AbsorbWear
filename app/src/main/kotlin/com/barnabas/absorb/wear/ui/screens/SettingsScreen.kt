@@ -524,7 +524,7 @@ private fun SectionLabel(text: String) {
             style = MaterialTheme.typography.caption1,
             color = MaterialTheme.colors.primary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         )
     }
 }

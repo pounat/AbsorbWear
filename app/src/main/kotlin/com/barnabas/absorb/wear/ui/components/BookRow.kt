@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,19 +88,19 @@ fun CoverCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(66.dp)
+            .heightIn(min = 66.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(tint.copy(alpha = 0.16f))
             .clickable(onClick = onClick),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxHeight()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 66.dp)) {
             BookCover(
                 itemId = itemId,
                 creds = creds,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp).size(58.dp),
                 cornerRadius = 16.dp,
             )
-            Column(modifier = Modifier.weight(1f).padding(start = 10.dp, end = 12.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(start = 10.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.body2,
@@ -161,12 +162,12 @@ fun ShelfCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .heightIn(min = 60.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(tint.copy(alpha = 0.16f))
             .clickable(onClick = onClick),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxHeight().padding(start = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 60.dp).padding(start = 6.dp)) {
             val covers = coverIds.take(3)
             if (covers.isNotEmpty()) {
                 // The first cover sits on top; later ones peek out behind it.
@@ -194,7 +195,7 @@ fun ShelfCard(
                     if (icon != null) Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                 }
             }
-            Column(modifier = Modifier.padding(start = 10.dp, end = 12.dp)) {
+            Column(modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.body2,

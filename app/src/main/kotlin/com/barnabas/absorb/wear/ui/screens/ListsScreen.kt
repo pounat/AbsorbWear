@@ -53,7 +53,7 @@ fun ListsScreen(creds: Credentials, onOpenShelf: (String) -> Unit) {
                 style = MaterialTheme.typography.caption1,
                 color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 2.dp),
             )
         }
         val list = lists

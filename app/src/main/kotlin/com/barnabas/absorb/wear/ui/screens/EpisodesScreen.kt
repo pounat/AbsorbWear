@@ -78,7 +78,7 @@ fun EpisodesScreen(creds: Credentials, onOpenEpisode: (InProgressItem) -> Unit) 
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 2.dp),
             )
         }
         val list = episodes
