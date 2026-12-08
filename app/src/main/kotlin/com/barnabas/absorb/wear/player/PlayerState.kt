@@ -15,6 +15,9 @@ import kotlinx.serialization.Serializable
 data class PlayerState(
     val hasBook: Boolean,
     val itemId: String? = null,
+    /** Set when the phone plays one episode of the podcast [itemId]; null
+     *  for a book, and from a phone app that does not send it. */
+    val episodeId: String? = null,
     val title: String? = null,
     val author: String? = null,
     val chapter: String? = null,

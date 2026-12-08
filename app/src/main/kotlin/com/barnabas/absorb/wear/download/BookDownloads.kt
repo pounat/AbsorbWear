@@ -72,6 +72,7 @@ object BookDownloads {
         DownloadStore.init(appContext)
         manager(appContext)
         scope.launch { refreshAll() }
+        AutoDownload.onDownloadsReady()
     }
 
     @Synchronized
@@ -134,11 +135,13 @@ object BookDownloads {
     fun keyOf(downloadId: String): String = downloadId.substringBeforeLast('#')
 
     /** Start keeping [item] (a book, or one podcast episode) on the watch.
-     *  Returns null on success, else why not. */
-    suspend fun start(creds: Credentials, item: InProgressItem): String? = kotlinx.coroutines.withContext(Dispatchers.IO) {
+     *  Returns null on success, else why not. [byHand] is false when the
+     *  watch decided to keep it itself. */
+    suspend fun start(creds: Credentials, item: InProgressItem, byHand: Boolean = true): String? = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val itemId = item.id
         val episodeId = item.episodeId
         val key = keepKey(itemId, episodeId)
+        if (byHand) AutoDownload.onKeptByHand(key)
         if (DownloadStore[key] != null) return@withContext null
         val client = AbsorbHttpClient(creds)
         val resolved = try {
@@ -184,6 +187,7 @@ object BookDownloads {
     /** Stop keeping the book filed under [key] (see [keepKey]). */
     fun remove(key: String) {
         val book = DownloadStore[key] ?: return
+        AutoDownload.onRemovedByHand(key)
         book.downloadIds.forEach {
             DownloadService.sendRemoveDownload(appContext, AbsorbDownloadService::class.java, it, false)
         }

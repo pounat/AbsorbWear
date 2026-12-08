@@ -3,6 +3,7 @@ package com.barnabas.absorb.wear.sync
 import android.util.Log
 import com.barnabas.absorb.wear.AbsorbWearApp
 import com.barnabas.absorb.wear.api.Bookmark
+import com.barnabas.absorb.wear.download.AutoDownload
 import com.barnabas.absorb.wear.playback.Chapter
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.player.NowPlayingNotifier
@@ -28,6 +29,7 @@ import com.barnabas.absorb.wear.auth.CredentialStore
  * service starts even when no activity is in the foreground (e.g. when
  * the user taps the watch and we draw straight into NowPlayingScreen).
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerSyncService : WearableListenerService() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -38,6 +40,13 @@ class PlayerSyncService : WearableListenerService() {
                 val path = event.dataItem.uri.path.orEmpty()
                 if (path.startsWith(WearPaths.PLAYER_BOOKMARKS)) {
                     if (event.type == DataEvent.TYPE_CHANGED) handleBookmarks(event)
+                    continue
+                }
+                if (path.startsWith(WearPaths.PLAYER_DOWNLOADS)) {
+                    if (event.type == DataEvent.TYPE_CHANGED) {
+                        DataMapItem.fromDataItem(event.dataItem).dataMap.getByteArray(KEY_PAYLOAD)
+                            ?.let { AutoDownload.onPhoneDownloads(it) }
+                    }
                     continue
                 }
                 if (path.startsWith(WearPaths.PLAYER_CHAPTERS)) {
@@ -98,6 +107,7 @@ class PlayerSyncService : WearableListenerService() {
         PlayerStateStore.update(state)
         adoptSettings(state)
         PhoneAutoOpen.onPhoneState(applicationContext, state)
+        AutoDownload.onPhoneState(state)
         // While the phone plays and the watch itself does not, the book shows
         // up on the wrist as our own notification with transport buttons,
         // tapping it opens the phone-remote screen. Not while our app is on

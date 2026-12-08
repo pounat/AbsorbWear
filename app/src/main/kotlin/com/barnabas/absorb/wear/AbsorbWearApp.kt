@@ -7,6 +7,7 @@ import android.net.Network
 import android.os.StrictMode
 import com.barnabas.absorb.wear.auth.CredentialStore
 import com.barnabas.absorb.wear.complication.ComplicationUpdater
+import com.barnabas.absorb.wear.download.AutoDownload
 import com.barnabas.absorb.wear.download.BookDownloads
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.sleep.SleepWatch
@@ -21,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class AbsorbWearApp : Application() {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -46,6 +48,7 @@ class AbsorbWearApp : Application() {
         PlaybackManager.init(this)
         FaceActionStore.init(this)
         PhoneAutoOpen.init(this)
+        AutoDownload.init(this)
         WatchSessionLog.init(this)
         SleepWatch.init(this)
         PhoneTheme.init(this)

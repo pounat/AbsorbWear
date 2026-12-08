@@ -39,6 +39,7 @@ import androidx.core.content.ContextCompat
 import com.barnabas.absorb.wear.sleep.SleepWatch
 import androidx.wear.compose.material.dialog.Dialog
 import com.barnabas.absorb.wear.auth.CredentialStore
+import com.barnabas.absorb.wear.download.AutoDownload
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.sync.PhoneAuthClient
@@ -70,6 +71,9 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
     val follow by PlaybackManager.followPhone.collectAsState()
     val downloadsOnly by PlaybackManager.downloadsOnly.collectAsState()
     val kept by com.barnabas.absorb.wear.download.DownloadStore.books.collectAsState()
+    val autoDownload by AutoDownload.enabled.collectAsState()
+    val autoPhone by AutoDownload.phoneDownloads.collectAsState()
+    val autoPlayed by AutoDownload.played.collectAsState()
     val settings by PlaybackManager.settingsFlow.collectAsState()
     val skips by PlaybackManager.skipsFlow.collectAsState()
     val playback by PlaybackManager.uiState.collectAsState()
@@ -315,6 +319,41 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
                 colors = ToggleChipDefaults.toggleChipColors(),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        item {
+            ToggleChip(
+                checked = autoDownload,
+                onCheckedChange = { AutoDownload.setEnabled(it) },
+                label = { Text("Auto download") },
+                secondaryLabel = { Text(if (autoDownload) "The watch keeps books itself" else "Off") },
+                toggleControl = { Switch(checked = autoDownload) },
+                colors = ToggleChipDefaults.toggleChipColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (autoDownload) {
+            item {
+                ToggleChip(
+                    checked = autoPhone,
+                    onCheckedChange = { AutoDownload.setPhoneDownloads(it) },
+                    label = { Text("Books on the phone") },
+                    secondaryLabel = { Text("Downloaded in Absorb") },
+                    toggleControl = { Switch(checked = autoPhone) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                ToggleChip(
+                    checked = autoPlayed,
+                    onCheckedChange = { AutoDownload.setPlayed(it) },
+                    label = { Text("Books I play") },
+                    secondaryLabel = { Text("Here or on the phone") },
+                    toggleControl = { Switch(checked = autoPlayed) },
+                    colors = ToggleChipDefaults.toggleChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         item {
             Chip(

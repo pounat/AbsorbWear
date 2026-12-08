@@ -74,6 +74,12 @@ object WearPaths {
      *  "startedAt":"<ISO, ms, Z>"}]}`, oldest first, at most 100. */
     const val PLAYER_SESSIONS = "/absorb/player/sessions/v1"
 
+    /** Persisted DataItem listing what Absorb has downloaded on the phone,
+     *  for the watch's auto download: JSON `{"serverUrl":"..","items":
+     *  [{"itemId","episodeId","title","author"}]}`. Under the player prefix
+     *  so the one listener service hears it. */
+    const val PLAYER_DOWNLOADS = "/absorb/player/downloads/v1"
+
     /** Prefix for all player commands — used by the phone's manifest
      *  filter so we don't have to register one entry per cmd path. */
     const val PLAYER_CMD_PREFIX = "/absorb/player/cmd"
