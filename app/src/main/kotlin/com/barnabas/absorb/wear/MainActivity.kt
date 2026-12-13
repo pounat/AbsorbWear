@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
             // Plain Box root — Wear Compose 1.4's Scaffold doesn't add value
             // for a one-screen MVP, and AppScaffold lives in newer
             // material3 (1.5+) so it'd force a dependency bump.
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            Box(modifier = Modifier.fillMaxSize().background(com.barnabas.absorb.wear.ui.absorbPageColor())) {
                 AbsorbApp()
                 com.barnabas.absorb.wear.update.UpdateNotice()
             }

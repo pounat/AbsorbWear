@@ -30,6 +30,30 @@ private val AbsorbWearColors = Colors(
 @Composable
 fun AbsorbWearTheme(content: @Composable () -> Unit) {
     val phone by PhoneTheme.color.collectAsState()
-    val colors = remember(phone) { phone?.let { PhoneTheme.colors(it, AbsorbWearColors) } ?: AbsorbWearColors }
+    val tonal by PhoneTheme.tonal.collectAsState()
+    val colors = remember(phone, tonal) { phone?.let { PhoneTheme.colors(it, AbsorbWearColors, tonal) } ?: AbsorbWearColors }
     MaterialTheme(colors = colors, content = content)
+}
+
+/** The page colour for what sits outside the theme: black, or under the
+ *  phone's Tonal style a deep shade of its colour. */
+@Composable
+fun absorbPageColor(): Color {
+    val phone by PhoneTheme.color.collectAsState()
+    val tonal by PhoneTheme.tonal.collectAsState()
+    return remember(phone, tonal) {
+        val seed = phone
+        val t = tonal
+        if (seed != null && t != null) PhoneTheme.page(seed, t) else Color.Black
+    }
+}
+
+/** What dims a player's blurred cover so its text reads: black, or under
+ *  Tonal a shade of that book's own colour [accent]. */
+@Composable
+fun playerScrim(accent: Color): Color {
+    val tonal by PhoneTheme.tonal.collectAsState()
+    return remember(accent, tonal) {
+        tonal?.let { PhoneTheme.shade(accent, 0.10f, 0.6f, it).copy(alpha = 0.72f) } ?: Color.Black.copy(alpha = 0.66f)
+    }
 }

@@ -206,6 +206,7 @@ class PlayerSyncService : WearableListenerService() {
             com.barnabas.absorb.wear.download.DeleteFinished.adoptPhone(state.deleteFinished)
             if (state.hasBook) PlaybackManager.adoptSpeed(state.speed)
             PhoneTheme.adopt(state.themeColor)
+            PhoneTheme.adoptTonal(state.tonal, state.tonalStrength, state.tonalSoft)
             CoverVersions.note(state.itemId, state.coverVersion)
             // The icon picked on the phone, so the watch's launcher matches.
             runCatching { AppIcons.adopt(CredentialStore.applicationContext, state.appIcon) }

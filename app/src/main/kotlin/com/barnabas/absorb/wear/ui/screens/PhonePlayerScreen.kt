@@ -52,6 +52,7 @@ import com.barnabas.absorb.wear.playback.nextSpeed
 import com.barnabas.absorb.wear.player.PlayerStateStore
 import com.barnabas.absorb.wear.sync.PlayerCommandClient
 import com.barnabas.absorb.wear.ui.components.BookCover
+import com.barnabas.absorb.wear.ui.playerScrim
 import com.barnabas.absorb.wear.ui.components.FaceAction
 import com.barnabas.absorb.wear.ui.components.ExpressiveSpinner
 import com.barnabas.absorb.wear.ui.components.FaceActionChip
@@ -286,7 +287,7 @@ fun PhonePlayerScreen(
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.66f)),
+                                .background(playerScrim(colors.accent)),
                         )
                     }
 

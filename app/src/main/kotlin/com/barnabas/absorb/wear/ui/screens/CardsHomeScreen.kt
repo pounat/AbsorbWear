@@ -57,6 +57,7 @@ import com.barnabas.absorb.wear.player.PlayerState
 import com.barnabas.absorb.wear.playback.PlaybackUiState
 import com.barnabas.absorb.wear.player.PlayerStateStore
 import com.barnabas.absorb.wear.ui.components.BookCover
+import com.barnabas.absorb.wear.ui.playerScrim
 import com.barnabas.absorb.wear.ui.components.ExpressiveSpinner
 import com.barnabas.absorb.wear.ui.components.PlayOnPicker
 import com.barnabas.absorb.wear.ui.components.PlayTargetChip
@@ -64,6 +65,7 @@ import com.barnabas.absorb.wear.ui.components.rememberOutputName
 import com.barnabas.absorb.wear.ui.components.PlayerRings
 import com.barnabas.absorb.wear.ui.components.rememberCoverColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -71,9 +73,9 @@ import kotlin.math.roundToInt
 
 /**
  * Home as a deck of cards: the library first (shelves, search, settings),
- * then one card per book in progress, newest first, each a still of the
- * player face with the book's saved spot from the server; a tap sends it
- * to the chosen device. The card of the book loaded on the watch is the
+ * then one card per book in progress, the playing book first and the rest
+ * newest first, each a still of the player face with the book's saved spot
+ * from the server; a tap sends it to the chosen device. The card of the book loaded on the watch is the
  * watch player itself, and the card of the phone's book the phone remote,
  * so starting a book brings its card forward and the home page stays one
  * swipe to the left. The app opens on the playing book, else the first card.
@@ -102,6 +104,18 @@ fun CardsHomeScreen(
         PlayerStateStore.state.map { it?.toActiveBook() }.distinctUntilChanged()
     }.collectAsState(initial = PlayerStateStore.state.value?.toActiveBook())
     val playing = loaded?.itemId
+    // The book that is playing, here or on the phone, takes the first card
+    // as it does on the phone, and keeps it while paused so a pause does not
+    // send its card back down the row.
+    val playingNow by remember {
+        PlaybackManager.uiState.map { s -> s.itemId?.takeIf { s.isPlaying }?.let { it + LEAD_SPLIT + (s.episodeId ?: "") } }
+            .combine(PlayerStateStore.state.map { s -> s?.itemId?.takeIf { s.hasBook && s.isPlaying }?.let { it + LEAD_SPLIT } }) { watch, phone ->
+                watch ?: phone
+            }
+            .distinctUntilChanged()
+    }.collectAsState(initial = null)
+    var lead by rememberSaveable(creds.serverUrl) { mutableStateOf<String?>(null) }
+    LaunchedEffect(playingNow) { playingNow?.let { lead = it } }
 
     var items by remember(creds.serverUrl) { mutableStateOf<List<InProgressItem>?>(null) }
     var error by remember(creds.serverUrl) { mutableStateOf<String?>(null) }
@@ -137,14 +151,18 @@ fun CardsHomeScreen(
         if (libraryId == null || creds.isBookOrbit) all
         else all.filter { it.libraryId == null || it.libraryId == libraryId }
     }.take(10)
-    // A playing book the server's list does not have yet (just started
-    // from a shelf, or the phone's) gets a card after the others, so the
-    // cards already in hand keep their places.
+    // A book the server's list does not have yet (just started from a
+    // shelf, or the phone's) gets a card after the others, and whichever
+    // book is playing moves to the front.
     val cards = buildList {
         addAll(listed)
         loaded?.takeIf { l -> listed.none { it.id == l.itemId } }?.let { add(it.asItem()) }
         phoneBook?.takeIf { b -> b.itemId != loaded?.itemId && listed.none { it.id == b.itemId } }?.let { add(it.asItem()) }
-    }
+        val leadId = lead?.substringBefore(LEAD_SPLIT)
+        val leadEpisode = lead?.substringAfter(LEAD_SPLIT, "")?.ifEmpty { null }
+        val at = if (leadId == null) -1 else indexOfFirst { it.id == leadId && (leadEpisode == null || it.episodeId == leadEpisode) }
+        if (at > 0) add(0, removeAt(at))
+    }.distinctBy { it.id to it.episodeId }
     val pageCount = cards.size + 1
     fun pageOf(itemId: String?): Int? =
         itemId?.let { id -> cards.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.plus(1) }
@@ -190,7 +208,14 @@ fun CardsHomeScreen(
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colors.background)) {
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+        // Keyed by book, so the card on screen stays on screen when the
+        // playing book moves to the front.
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 1,
+            key = { page -> if (page == 0) "browse" else cards.getOrNull(page - 1)?.let { it.id + LEAD_SPLIT + (it.episodeId ?: "") } ?: page },
+        ) { page ->
             // Each page owns the crown only while it is the one on screen.
             HierarchicalFocusCoordinator(requiresFocus = { pagerState.currentPage == page }) {
                 if (page > 0) {
@@ -243,6 +268,8 @@ fun CardsHomeScreen(
         }
     }
 }
+
+private const val LEAD_SPLIT = "|"
 
 /** A book playing on the watch or the phone, as the cards know it. */
 private data class ActiveBook(
@@ -316,7 +343,7 @@ private fun BookCard(
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { play() },
     ) {
         BookCover(itemId = item.id, creds = creds, modifier = Modifier.fillMaxSize().blur(10.dp), cornerRadius = 0.dp)
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.66f)))
+        Box(Modifier.fillMaxSize().background(playerScrim(colors.accent)))
 
         PlayerRings(bookProgress = fraction, chapterProgress = null, colors = colors) {
             Column(

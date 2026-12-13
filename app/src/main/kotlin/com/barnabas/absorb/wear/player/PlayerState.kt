@@ -57,6 +57,12 @@ data class PlayerState(
     val speedPresets: List<Float> = emptyList(),
     /** The phone app's theme colour as ARGB; zero when it sent none. */
     val themeColor: Long = 0L,
+    /** The phone's Tonal style: on or off, its strength (0 to 1), and
+     *  whether its colours are the calmer Soft cover ones. Off from older
+     *  phone builds. */
+    val tonal: Boolean = false,
+    val tonalStrength: Double = 0.5,
+    val tonalSoft: Boolean = false,
     /** When this book's cover last changed on the phone's side, in ms. */
     val coverVersion: Long = 0L,
     /** The app icon color picked on the phone, null from older phone builds. */
