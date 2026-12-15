@@ -38,6 +38,10 @@ class PlayerCommandClient(context: Context) {
         WearPaths.PLAYER_CMD_SLEEP,
         "{\"asleep\":true,\"sinceMs\":$sinceMs,\"watchHandled\":$handledOnWatch}".toByteArray(),
     )
+
+    /** The watch saw the wearer wake; the phone stops a wind down the
+     *  watch's word started. */
+    suspend fun wokeUp() = send(WearPaths.PLAYER_CMD_SLEEP, "{\"awake\":true}".toByteArray())
     suspend fun seekTo(positionMs: Long) = send(WearPaths.PLAYER_CMD_SEEK, "{\"positionMs\":$positionMs}".toByteArray())
     suspend fun stop() = send(WearPaths.PLAYER_CMD_STOP)
     suspend fun setSpeed(speed: Float) = send(WearPaths.PLAYER_CMD_SPEED, "{\"speed\":$speed}".toByteArray())

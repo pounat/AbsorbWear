@@ -66,6 +66,9 @@ object SleepWatch {
     private var lastState: UserActivityState? = null
     private var ignoreUntilMs = 0L
 
+    /** A wind down on the watch that this started and that is still going. */
+    private var windingDown = false
+
     // The last pause this made on the watch, for the undo.
     private var pausedAtMs = 0L
     private var pausedItemId: String? = null
@@ -144,7 +147,7 @@ object SleepWatch {
         val was = lastState
         lastState = state
         if (state != UserActivityState.USER_ACTIVITY_ASLEEP) {
-            if (was == UserActivityState.USER_ACTIVITY_ASLEEP) note("Awake at ${stamp(changedAtMs)}")
+            if (was == UserActivityState.USER_ACTIVITY_ASLEEP) onAwake(changedAtMs)
             return
         }
         if (!_enabled.value) {
@@ -173,7 +176,9 @@ object SleepWatch {
             Log.i(TAG, "asleep since ${stamp(sinceMs)}: marked ${mark.toInt()}s, winding down the watch")
             note("Asleep at ${stamp(sinceMs)}, winding down")
             SleepTimer.cancel()
+            windingDown = true
             WindDown.start {
+                windingDown = false
                 val now = PlaybackManager.uiState.value
                 if (now.itemId != itemId) {
                     Log.i(TAG, "another book by the end of the wind down, not rewinding")
@@ -197,6 +202,27 @@ object SleepWatch {
         Log.i(TAG, "asleep since ${stamp(sinceMs)}: the watch is not playing, the phone is $phoneWord; telling the phone")
         note("Asleep at ${stamp(sinceMs)}, told the phone")
         tellPhone(sinceMs, handled = false)
+    }
+
+    /** Awake again: a wind down this started stops, and the phone is told so it can stop its own. */
+    private fun onAwake(changedAtMs: Long) {
+        if (windingDown && WindDown.running) {
+            Log.i(TAG, "awake at ${stamp(changedAtMs)}: stopping the wind down")
+            WindDown.cancel()
+            note("Awake at ${stamp(changedAtMs)}, kept playing")
+        } else {
+            note("Awake at ${stamp(changedAtMs)}")
+        }
+        windingDown = false
+        if (!_enabled.value) return
+        scope.launch {
+            try {
+                val sent = PlayerCommandClient(appContext).wokeUp()
+                Log.i(TAG, if (sent) "told the phone about waking" else "the phone could not be reached about waking")
+            } catch (e: Exception) {
+                Log.w(TAG, "telling the phone about waking failed", e)
+            }
+        }
     }
 
     private suspend fun tellPhone(sinceMs: Long, handled: Boolean) {
