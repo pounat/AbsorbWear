@@ -12,15 +12,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
+import com.barnabas.absorb.wear.ui.components.RoundDialog
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.dialog.Alert
-import androidx.wear.compose.material.dialog.Dialog
 import com.barnabas.absorb.wear.api.InProgressItem
 import com.barnabas.absorb.wear.api.LibraryRepository
 import com.barnabas.absorb.wear.auth.Credentials
@@ -62,10 +61,10 @@ fun ShelfScreen(creds: Credentials, shelfId: String, onOpenBook: (InProgressItem
             }
         }
     } else {
-        shelves.firstOrNull { it.id == shelfId }?.items.orEmpty()
+        shelves.firstOrNull { it.id == shelfId }?.items.orEmpty().distinctBy { it.id to it.episodeId }
     }
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState) {
         item {
             Text(
                 text = title,
@@ -99,41 +98,35 @@ fun ShelfScreen(creds: Credentials, shelfId: String, onOpenBook: (InProgressItem
     }
 
     val target = removing
-    Dialog(showDialog = target != null, onDismissRequest = { removing = null }) {
+    RoundDialog(open = target != null, onDismiss = { removing = null }, title = "Remove from this watch?") {
         if (target != null) {
-            Alert(
-                title = {
-                    Text("Remove from this watch?", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                },
-            ) {
-                item {
-                    Text(
-                        text = target.displayTitle,
-                        style = MaterialTheme.typography.caption2,
-                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                    )
-                }
-                item {
-                    Chip(
-                        onClick = {
-                            BookDownloads.remove(keepKey(target.id, target.episodeId))
-                            removing = null
-                        },
-                        label = { Text("Remove") },
-                        colors = ChipDefaults.primaryChipColors(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                item {
-                    Chip(
-                        onClick = { removing = null },
-                        label = { Text("Keep it") },
-                        colors = ChipDefaults.secondaryChipColors(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+            item {
+                Text(
+                    text = target.displayTitle,
+                    style = MaterialTheme.typography.caption2,
+                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 6.dp),
+                )
+            }
+            item {
+                Chip(
+                    onClick = {
+                        BookDownloads.remove(keepKey(target.id, target.episodeId))
+                        removing = null
+                    },
+                    label = { Text("Remove") },
+                    colors = ChipDefaults.primaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                Chip(
+                    onClick = { removing = null },
+                    label = { Text("Keep it") },
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

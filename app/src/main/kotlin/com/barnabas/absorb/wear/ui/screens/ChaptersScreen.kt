@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -96,7 +96,7 @@ fun ChaptersScreen(creds: Credentials?, source: String, onBack: () -> Unit) {
         if (current >= 0) listState.scrollToItem(current + 1)
     }
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState) {
         item {
             Text(
                 text = "Chapters",

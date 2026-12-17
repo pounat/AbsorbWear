@@ -1,5 +1,6 @@
 package com.barnabas.absorb.wear.ui.components
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,9 +18,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.Button
@@ -49,7 +57,7 @@ fun PlayerRings(
                 imageVector = Icons.Rounded.KeyboardArrowUp,
                 contentDescription = "More",
                 tint = colors.accentSoft.copy(alpha = 0.6f),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp).size(18.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp).size(16.dp),
             )
         }
         CircularProgressIndicator(
@@ -75,6 +83,34 @@ fun PlayerRings(
     }
 }
 
+/** How much of the player fits: everything, only what matters, or the least. */
+enum class FaceRoom { FULL, TIGHT, LEAST }
+
+/** Goes by the screen's size and the size of the watch's text. */
+@Composable
+fun faceRoom(): FaceRoom {
+    val config = LocalConfiguration.current
+    val room = config.screenWidthDp / config.fontScale
+    return when {
+        room >= 205f -> FaceRoom.FULL
+        room >= 170f -> FaceRoom.TIGHT
+        else -> FaceRoom.LEAST
+    }
+}
+
+/** A title too long for its line slides by, fading out at both ends. */
+fun Modifier.slidingTitle(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val edge = 10.dp.toPx() / size.width
+        drawRect(
+            Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+    .basicMarquee()
+
 /** The big round play/pause button in the book's colour, with a soft halo;
  *  while [spinning] it shows the loading shape instead and cannot be pressed. */
 @Composable
@@ -83,10 +119,11 @@ fun PlayPauseButton(
     colors: PlayerColors,
     onClick: () -> Unit,
     spinning: Boolean = false,
+    size: Dp = 62.dp,
 ) {
     Box(
         modifier = Modifier
-            .size(62.dp)
+            .size(size)
             .border(2.dp, colors.accentSoft.copy(alpha = 0.55f), CircleShape)
             .padding(4.dp),
     ) {
@@ -131,7 +168,7 @@ fun SkipButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(44.dp).clip(CircleShape),
+        modifier = Modifier.size(48.dp).clip(CircleShape),
         colors = ButtonDefaults.buttonColors(
             backgroundColor = colors.accentSoft.copy(alpha = 0.24f),
             contentColor = Color.White,
@@ -144,14 +181,14 @@ fun SkipButton(
                 imageVector = Icons.Rounded.Replay,
                 contentDescription = if (forward) "Forward $seconds seconds" else "Back $seconds seconds",
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(38.dp)
                     .scale(scaleX = if (forward) -1f else 1f, scaleY = 1f),
             )
             Text(
                 text = seconds.toString(),
-                fontSize = if (seconds >= 100) 7.sp else 9.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.offset(y = 1.5.dp),
+                modifier = Modifier.offset(y = 2.dp),
             )
         }
     }

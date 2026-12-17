@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -33,7 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
+import com.barnabas.absorb.wear.ui.components.RoundDialog
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
@@ -43,8 +45,6 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.dialog.Alert
-import androidx.wear.compose.material.dialog.Dialog
 import com.barnabas.absorb.wear.api.LibraryRepository
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.player.PlayerStateStore
@@ -84,7 +84,7 @@ fun BrowsePage(
     Box(Modifier.fillMaxSize()) {
         GlowBackdrop()
 
-        ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        RoundList(state = listState, pageDots = true) {
             item {
                 val libs = libraries.orEmpty()
                 val current = selectedLibrary?.takeIf { it.serverUrl == creds.serverUrl }?.name
@@ -97,6 +97,7 @@ fun BrowsePage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 28.dp)
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .clickable(enabled = switchable) { libraryPickerOpen = true }
                         .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -108,6 +109,7 @@ fun BrowsePage(
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (switchable) {
                         Icon(
@@ -160,7 +162,7 @@ fun BrowsePage(
                         style = MaterialTheme.typography.caption2,
                         color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     )
                 }
                 list != null -> items(list, key = { it.id }) { shelf ->
@@ -206,7 +208,7 @@ private fun RoundIconButton(icon: ImageVector, description: String, onClick: () 
     val tint = MaterialTheme.colors.primary
     Button(
         onClick = onClick,
-        modifier = Modifier.size(46.dp),
+        modifier = Modifier.size(48.dp),
         colors = ButtonDefaults.buttonColors(
             backgroundColor = tint.copy(alpha = 0.22f),
             contentColor = Color.White,
@@ -222,7 +224,7 @@ private fun KeptButton(onClick: () -> Unit) {
     val tint = MaterialTheme.colors.primary
     Button(
         onClick = onClick,
-        modifier = Modifier.size(46.dp),
+        modifier = Modifier.size(48.dp),
         colors = ButtonDefaults.buttonColors(
             backgroundColor = tint.copy(alpha = 0.22f),
             contentColor = Color.White,
@@ -257,16 +259,14 @@ private fun LibraryPicker(
     selectedId: String?,
     onPick: (LibraryRepository.Library) -> Unit,
 ) {
-    Dialog(showDialog = open, onDismissRequest = onDismiss) {
-        Alert(title = { Text("Library", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }) {
-            items(libraries, key = { it.id }) { lib ->
-                Chip(
-                    onClick = { onDismiss(); onPick(lib) },
-                    label = { Text(lib.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    colors = if (lib.id == selectedId) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+    RoundDialog(open = open, onDismiss = onDismiss, title = "Library") {
+        items(libraries, key = { it.id }) { lib ->
+            Chip(
+                onClick = { onDismiss(); onPick(lib) },
+                label = { Text(lib.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                colors = if (lib.id == selectedId) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

@@ -56,7 +56,7 @@ object NowPlayingNotifier {
         val playPauseLabel = if (state.isPlaying) "Pause" else "Play"
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_wave)
             .setContentTitle(state.title?.takeIf { it.isNotBlank() } ?: "Now playing")
             .setContentText(state.chapter?.takeIf { it.isNotBlank() } ?: state.author.orEmpty())
             .setContentIntent(contentIntent)

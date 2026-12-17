@@ -5,7 +5,6 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
@@ -70,7 +70,10 @@ import com.barnabas.absorb.wear.ui.components.FaceActionStore
 import com.barnabas.absorb.wear.ui.components.PlayerActions
 import com.barnabas.absorb.wear.ui.components.PlayOnPicker
 import com.barnabas.absorb.wear.ui.components.PlayPauseButton
+import com.barnabas.absorb.wear.ui.components.FaceRoom
 import com.barnabas.absorb.wear.ui.components.PlayerRings
+import com.barnabas.absorb.wear.ui.components.faceRoom
+import com.barnabas.absorb.wear.ui.components.slidingTitle
 import com.barnabas.absorb.wear.ui.components.rememberOutputName
 import com.barnabas.absorb.wear.ui.components.SkipButton
 import com.barnabas.absorb.wear.ui.components.rememberCoverColors
@@ -242,7 +245,7 @@ fun NowPlayingScreen(
                     contentPadding = PaddingValues(top = 13.dp),
                     timeTextStyle = TimeTextDefaults.timeTextStyle(
                         color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                     ),
                 )
             }
@@ -298,23 +301,26 @@ fun NowPlayingScreen(
                         )
                     }
 
-                    PlayerRings(bookProgress = progress, chapterProgress = chapterProgress, colors = colors, moreHint = true) {
+                    PlayerRings(bookProgress = progress, chapterProgress = chapterProgress, colors = colors, moreHint = faceRoom() == FaceRoom.FULL) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 10.dp),
+                                .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Text(
-                                text = author.orEmpty(),
-                                style = MaterialTheme.typography.caption2,
-                                color = MaterialTheme.colors.onSurface.copy(alpha = 0.65f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                            )
+                            val room = faceRoom()
+                            if (room == FaceRoom.FULL) {
+                                Text(
+                                    text = author.orEmpty(),
+                                    style = MaterialTheme.typography.caption2,
+                                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.65f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
 
                             Text(
                                 text = title.orEmpty(),
@@ -324,10 +330,10 @@ fun NowPlayingScreen(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .basicMarquee(),
+                                    .slidingTitle(),
                             )
 
-                            if (loaded && state.chapterTitle != null) {
+                            if (loaded && state.chapterTitle != null && room != FaceRoom.LEAST) {
                                 Text(
                                     text = state.chapterTitle.orEmpty(),
                                     style = MaterialTheme.typography.caption3,
@@ -336,7 +342,7 @@ fun NowPlayingScreen(
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .basicMarquee(),
+                                        .slidingTitle(),
                                 )
                             }
 
@@ -370,7 +376,7 @@ fun NowPlayingScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             val second = lines.second
-                            if (status == lines.first && second != null) {
+                            if (status == lines.first && second != null && room == FaceRoom.FULL) {
                                 Text(
                                     text = second,
                                     style = MaterialTheme.typography.caption3,
@@ -386,7 +392,8 @@ fun NowPlayingScreen(
                                 !(loaded && state.error != null)
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(if (room == FaceRoom.FULL) 10.dp else 3.dp),
+                                modifier = Modifier.wrapContentWidth(unbounded = true),
                             ) {
                                 SkipButton(
                                     seconds = state.skipBackSec,
@@ -399,6 +406,7 @@ fun NowPlayingScreen(
                                     isPlaying = loaded && state.isPlaying,
                                     colors = colors,
                                     spinning = spinning,
+                                    size = if (room == FaceRoom.FULL) 58.dp else 54.dp,
                                     onClick = {
                                         when {
                                             target == PlayTarget.PHONE -> playOnPhone()
@@ -438,8 +446,6 @@ fun NowPlayingScreen(
                                     onClick = { PlaybackManager.seekForward() },
                                 )
                             }
-
-                            Spacer(Modifier.height(4.dp))
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

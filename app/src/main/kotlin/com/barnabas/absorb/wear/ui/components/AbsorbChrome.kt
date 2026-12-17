@@ -101,7 +101,7 @@ fun WideButton(
                 style = MaterialTheme.typography.button,
                 fontWeight = FontWeight.SemiBold,
                 color = content,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             if (secondary != null) {

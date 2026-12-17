@@ -14,7 +14,6 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.HeadsetOff
 import androidx.compose.material.icons.rounded.Info
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -48,8 +46,6 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.dialog.Alert
-import androidx.wear.compose.material.dialog.Dialog
 import com.barnabas.absorb.wear.playback.PlaybackManager.PlayTarget
 import com.barnabas.absorb.wear.playback.SleepTimer
 import com.barnabas.absorb.wear.player.PlayerState
@@ -158,7 +154,7 @@ fun PlayerMorePage(
         }
     }
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState, pageDots = true) {
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -179,7 +175,7 @@ fun PlayerMorePage(
                         style = MaterialTheme.typography.caption2,
                         color = colors.accentSoft,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
+                        maxLines = 2,
                     )
                     if (!chapterTitle.isNullOrBlank()) {
                         Text(
@@ -201,31 +197,35 @@ fun PlayerMorePage(
     }
 
     val target = swapTo
-    Dialog(showDialog = target != null, onDismissRequest = { swapTo = null }) {
+    RoundDialog(
+        open = target != null,
+        onDismiss = { swapTo = null },
+        title = target?.let { "Swap ${faceAction.title.lowercase()} for ${it.title.lowercase()}?" }.orEmpty(),
+    ) {
         if (target != null) {
-            Alert(
-                title = {
-                    Text(
-                        text = "Swap ${faceAction.title.lowercase()} for ${target.title.lowercase()}?",
-                        textAlign = TextAlign.Center,
-                    )
-                },
-                negativeButton = {
-                    Button(onClick = { swapTo = null }, colors = ButtonDefaults.secondaryButtonColors()) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Keep it")
-                    }
-                },
-                positiveButton = {
-                    Button(onClick = { onSwapFace(target); swapTo = null }) {
-                        Icon(Icons.Rounded.Check, contentDescription = "Swap")
-                    }
-                },
-            ) {
+            item {
                 Text(
                     text = "${target.title} goes on the player and ${faceAction.title.lowercase()} comes here.",
                     style = MaterialTheme.typography.caption2,
                     color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 6.dp),
+                )
+            }
+            item {
+                Chip(
+                    onClick = { onSwapFace(target); swapTo = null },
+                    label = { Text("Swap") },
+                    colors = ChipDefaults.primaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                Chip(
+                    onClick = { swapTo = null },
+                    label = { Text("Keep it") },
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -275,7 +275,7 @@ private fun RoundButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(44.dp).clip(CircleShape),
+        modifier = Modifier.size(48.dp).clip(CircleShape),
         colors = ButtonDefaults.buttonColors(
             backgroundColor = colors.accentSoft.copy(alpha = 0.24f),
             contentColor = Color.White,

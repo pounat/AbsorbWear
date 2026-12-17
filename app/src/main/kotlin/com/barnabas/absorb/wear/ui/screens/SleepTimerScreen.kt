@@ -32,7 +32,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
+import com.barnabas.absorb.wear.ui.components.FaceRoom
+import com.barnabas.absorb.wear.ui.components.faceRoom
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -112,7 +114,8 @@ fun SleepTimerScreen(creds: Credentials?, source: String, onBack: () -> Unit) {
     }
 
     val listState = rememberScalingLazyListState()
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    val perRow = if (faceRoom() == FaceRoom.FULL) 3 else 2
+    RoundList(state = listState) {
         item {
             Text(
                 text = activeLabel?.let { "Sleep · $it" } ?: "Sleep timer",
@@ -130,7 +133,7 @@ fun SleepTimerScreen(creds: Credentials?, source: String, onBack: () -> Unit) {
                 }
             }
         }
-        for (row in PRESET_MINUTES.chunked(3)) {
+        for (row in PRESET_MINUTES.chunked(perRow)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (minutes in row) {
@@ -205,7 +208,7 @@ private fun MinutesPicker(colors: PlayerColors, onPick: (Int) -> Unit, onCancel:
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 6.dp)) {
                 Button(
                     onClick = onCancel,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(48.dp),
                     colors = ButtonDefaults.secondaryButtonColors(),
                 ) {
                     Icon(Icons.Rounded.Close, contentDescription = "Cancel", modifier = Modifier.size(20.dp))

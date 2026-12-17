@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -122,7 +122,7 @@ fun BookmarksScreen(creds: Credentials, source: String, onBack: () -> Unit) {
         fromPhone?.bookmarks ?: cache[id]
     }
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState) {
         item {
             Text(
                 text = "Bookmarks",
@@ -173,7 +173,7 @@ fun BookmarksScreen(creds: Credentials, source: String, onBack: () -> Unit) {
                     style = MaterialTheme.typography.caption2,
                     color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 4.dp),
                 )
             }
             else -> items(bookmarks, key = { "${it.id}-${it.timeSec}-${it.createdAtMs}" }) { b ->

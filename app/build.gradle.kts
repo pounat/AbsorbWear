@@ -48,6 +48,7 @@ android {
         versionCode = absorbVersionCode
         versionName = absorbVersionName
         resValue("string", "app_name", "Absorb")
+        resValue("bool", "sign_in_on_watch", "true")
     }
 
     // Mirrors the phone app's flavors so each watch build pairs with the phone
@@ -63,6 +64,7 @@ android {
         }
         create("playstore") {
             dimension = "distribution"
+            resValue("bool", "sign_in_on_watch", "false")
         }
         create("dev") {
             dimension = "distribution"
@@ -156,6 +158,7 @@ dependencies {
     implementation(libs.wear.compose.navigation)
     implementation(libs.horologist.compose.layout)
     implementation(libs.wear.complications.data.source)
+    implementation(libs.wear.ongoing)
 
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)

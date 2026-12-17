@@ -3,6 +3,7 @@ package com.barnabas.absorb.wear.download
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
@@ -42,8 +43,9 @@ class AbsorbDownloadService : DownloadService(
             1 -> titles.first()
             else -> getString(R.string.downloads_count, titles.size)
         }
-        return DownloadNotificationHelper(this, CHANNEL_ID)
-            .buildProgressNotification(this, R.mipmap.ic_launcher, openApp, message, downloads, notMetRequirements)
+        val progress = DownloadNotificationHelper(this, CHANNEL_ID)
+            .buildProgressNotification(this, R.drawable.ic_wave, openApp, message, downloads, notMetRequirements)
+        return NotificationCompat.Builder(this, progress).asOngoingActivity(this, NOTIFICATION_ID, openApp, message)
     }
 
     companion object {

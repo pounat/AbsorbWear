@@ -83,15 +83,14 @@ class NarrationPullService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(this, AbsorbDownloadService.CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_wave)
             .setContentTitle(title ?: getString(R.string.downloads_in_progress))
             .setContentText(if (total > 0) "$done of $total files" else getString(R.string.downloads_in_progress))
             .setProgress(total, done, total == 0)
             .setContentIntent(openApp)
-            .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .build()
+            .asOngoingActivity(this, NOTIFICATION_ID, openApp, title ?: getString(R.string.downloads_in_progress))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {

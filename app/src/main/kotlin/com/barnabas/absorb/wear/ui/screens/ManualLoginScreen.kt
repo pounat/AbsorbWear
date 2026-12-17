@@ -5,6 +5,7 @@ import android.app.RemoteInput
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -43,7 +44,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
@@ -56,6 +58,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import com.barnabas.absorb.wear.ui.components.FaceRoom
+import com.barnabas.absorb.wear.ui.components.faceRoom
 import com.barnabas.absorb.wear.ui.components.GlowBackdrop
 import com.barnabas.absorb.wear.ui.components.WideButton
 import kotlinx.coroutines.launch
@@ -76,6 +80,7 @@ fun ManualLoginScreen(onCancel: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Field?>(null) }
     val scope = rememberCoroutineScope()
+    val listState = rememberScalingLazyListState()
 
     fun valueOf(field: Field) = when (field) {
         Field.Url -> serverUrl
@@ -98,6 +103,8 @@ fun ManualLoginScreen(onCancel: () -> Unit) {
         if (!remoteInput.launch(field, valueOf(field))) editing = field
     }
 
+    BackHandler { if (editing != null) editing = null else onCancel() }
+
     editing?.let { field ->
         InlineEditor(
             field = field,
@@ -116,11 +123,7 @@ fun ManualLoginScreen(onCancel: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
     GlowBackdrop()
-    ScalingLazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    RoundList(state = listState, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Top)) {
         item {
             Text(
                 text = "Sign in",
@@ -132,9 +135,17 @@ fun ManualLoginScreen(onCancel: () -> Unit) {
 
         item {
             // Which kind of server: two pills, the chosen one solid.
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val pills = @Composable {
                 ServerTypePill("Audiobookshelf", backend != Credentials.BACKEND_BOOKORBIT) { backend = Credentials.BACKEND_ABS }
                 ServerTypePill("BookOrbit", backend == Credentials.BACKEND_BOOKORBIT) { backend = Credentials.BACKEND_BOOKORBIT }
+            }
+            if (faceRoom() == FaceRoom.FULL) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { pills() }
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) { pills() }
             }
         }
         item { LoginField(label = Field.Url.label, value = serverUrl, placeholder = Field.Url.placeholder) { edit(Field.Url) } }

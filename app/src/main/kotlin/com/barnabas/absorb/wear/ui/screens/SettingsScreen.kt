@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
@@ -104,7 +104,7 @@ fun SettingsScreen(creds: Credentials, onOpenDownloads: () -> Unit) {
         secondaryContentColor = MaterialTheme.colors.onSurface.copy(alpha = if (follow) 0.45f else 0.7f),
     )
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState) {
         item { SectionLabel("Server") }
         item {
             Chip(

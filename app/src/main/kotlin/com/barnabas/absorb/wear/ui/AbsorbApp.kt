@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.wear.compose.material.SwipeToDismissBox
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
@@ -55,7 +56,9 @@ fun AbsorbApp() {
             // The splash screen covers this until the stored session is read.
             !ready -> Unit
             c != null -> SignedInNavHost(creds = c)
-            manualLoginOpen -> ManualLoginScreen(onCancel = { manualLoginOpen = false })
+            manualLoginOpen -> SwipeToDismissBox(onDismissed = { manualLoginOpen = false }) { isBackground ->
+                if (!isBackground) ManualLoginScreen(onCancel = { manualLoginOpen = false })
+            }
             else -> AwaitingCredentialsScreen(onManualLogin = { manualLoginOpen = true })
         }
     }

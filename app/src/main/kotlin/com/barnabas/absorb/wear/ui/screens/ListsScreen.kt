@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -40,13 +40,13 @@ fun ListsScreen(creds: Credentials, onOpenShelf: (String) -> Unit) {
     LaunchedEffect(creds.serverUrl, reload) {
         error = null
         when (val r = withContext(Dispatchers.IO) { LibraryRepository(creds).lists() }) {
-            is AbsorbHttpClient.Result.Ok -> LibraryRepository.lists.value = r.value
+            is AbsorbHttpClient.Result.Ok -> LibraryRepository.lists.value = r.value.distinctBy { it.id }
             is AbsorbHttpClient.Result.Unauthorized -> error = "Sign in again (HTTP ${r.code})"
             is AbsorbHttpClient.Result.Failed -> if (lists == null) error = r.message
         }
     }
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState) {
         item {
             Text(
                 text = "Lists",
@@ -76,7 +76,7 @@ fun ListsScreen(creds: Credentials, onOpenShelf: (String) -> Unit) {
                     style = MaterialTheme.typography.caption2,
                     color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
             else -> items(list, key = { it.id }) { shelf ->

@@ -19,11 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
@@ -42,10 +43,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun AwaitingCredentialsScreen(onManualLogin: () -> Unit) {
     val context = LocalContext.current
+    // Google Play does not allow typing a password on the watch.
+    val manualLogin = booleanResource(R.bool.sign_in_on_watch)
     val scope = rememberCoroutineScope()
     val phoneClient = remember { PhoneAuthClient(context) }
     var status by remember { mutableStateOf<RequestStatus>(RequestStatus.Idle) }
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 1)
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 2)
 
     // No auto-request on composition: this screen reappears every time
     // the user signs out, and an automatic resync would silently undo
@@ -54,13 +57,9 @@ fun AwaitingCredentialsScreen(onManualLogin: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         GlowBackdrop(height = 170.dp)
-        ScalingLazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        RoundList(state = listState) {
             item {
-                AbsorbLogo(size = 72.dp)
+                AbsorbLogo(size = 48.dp)
             }
             item {
                 Text(
@@ -72,7 +71,7 @@ fun AwaitingCredentialsScreen(onManualLogin: () -> Unit) {
             }
             item {
                 Text(
-                    text = stringResource(R.string.auth_waiting_body),
+                    text = stringResource(if (manualLogin) R.string.auth_waiting_body else R.string.auth_waiting_body_phone),
                     style = MaterialTheme.typography.caption2,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
@@ -94,13 +93,15 @@ fun AwaitingCredentialsScreen(onManualLogin: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 10.dp),
                 )
             }
-            item {
-                WideButton(
-                    label = stringResource(R.string.auth_manual),
-                    icon = Icons.Rounded.Keyboard,
-                    onClick = onManualLogin,
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                )
+            if (manualLogin) {
+                item {
+                    WideButton(
+                        label = stringResource(R.string.auth_manual),
+                        icon = Icons.Rounded.Keyboard,
+                        onClick = onManualLogin,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    )
+                }
             }
             item {
                 val text = when (val s = status) {

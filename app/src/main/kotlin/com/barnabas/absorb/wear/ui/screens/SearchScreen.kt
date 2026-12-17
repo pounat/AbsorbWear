@@ -29,7 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
@@ -74,14 +74,14 @@ fun SearchScreen(creds: Credentials, onOpenBook: (InProgressItem) -> Unit) {
             val r = withContext(Dispatchers.IO) { LibraryRepository(creds).search(q) }
             searching = false
             when (r) {
-                is AbsorbHttpClient.Result.Ok -> results = r.value
+                is AbsorbHttpClient.Result.Ok -> results = r.value.distinctBy { it.id to it.episodeId }
                 is AbsorbHttpClient.Result.Unauthorized -> error = "Sign in again (HTTP ${r.code})"
                 is AbsorbHttpClient.Result.Failed -> error = r.message
             }
         }
     }
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
                 Box(
@@ -104,15 +104,15 @@ fun SearchScreen(creds: Credentials, onOpenBook: (InProgressItem) -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Button(onClick = { run() }, colors = ButtonDefaults.primaryButtonColors(), modifier = Modifier.padding(start = 6.dp).size(36.dp)) {
-                    Icon(Icons.Rounded.Search, contentDescription = "Search", modifier = Modifier.size(18.dp))
+                Button(onClick = { run() }, colors = ButtonDefaults.primaryButtonColors(), modifier = Modifier.padding(start = 6.dp).size(48.dp)) {
+                    Icon(Icons.Rounded.Search, contentDescription = "Search", modifier = Modifier.size(22.dp))
                 }
             }
         }
         when {
             searching -> item { ExpressiveSpinner(modifier = Modifier.size(28.dp).padding(top = 8.dp), color = MaterialTheme.colors.primary) }
             error != null -> item {
-                Text(error.orEmpty(), style = MaterialTheme.typography.caption3, color = MaterialTheme.colors.error, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(error.orEmpty(), style = MaterialTheme.typography.caption3, color = MaterialTheme.colors.error, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
             }
             results != null && results!!.isEmpty() -> item {
                 Text("No matches", style = MaterialTheme.typography.caption2, color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())

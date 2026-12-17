@@ -38,8 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -183,11 +182,7 @@ fun BookDetailsScreen(
         PlayerRings(bookProgress = fraction, chapterProgress = null, colors = colors) {
             // Title, author and facts are separate rows so each shrinks and
             // fades at the round edge instead of running into it.
-            ScalingLazyColumn(
-                state = listState,
-                scalingParams = ScalingLazyColumnDefaults.scalingParams(edgeScale = 0.4f, edgeAlpha = 0.2f),
-                modifier = Modifier.fillMaxSize(),
-            ) {
+            RoundList(state = listState) {
                 item {
                     Text(
                         text = book.displayTitle,
@@ -253,7 +248,7 @@ fun BookDetailsScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Button(
                                 onClick = { keep() },
-                                modifier = Modifier.size(40.dp).clip(CircleShape),
+                                modifier = Modifier.size(48.dp).clip(CircleShape),
                                 colors = ButtonDefaults.buttonColors(
                                     backgroundColor = colors.accentSoft.copy(alpha = if (isKept) 0.5f else 0.3f),
                                     contentColor = Color.White,
@@ -268,7 +263,7 @@ fun BookDetailsScreen(
                             if (keeping) {
                                 CircularProgressIndicator(
                                     progress = download!!.fraction.coerceIn(0f, 1f),
-                                    modifier = Modifier.size(46.dp),
+                                    modifier = Modifier.size(54.dp),
                                     indicatorColor = colors.accentSoft,
                                     trackColor = colors.accentSoft.copy(alpha = 0.2f),
                                     strokeWidth = 3.dp,

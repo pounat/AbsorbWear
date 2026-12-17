@@ -8,7 +8,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,7 +136,7 @@ fun CardsHomeScreen(
                 is AbsorbHttpClient.Result.Failed -> if (items == null) error = r.message
             }
             (lib.progress() as? AbsorbHttpClient.Result.Ok)?.let { LibraryRepository.progress.value = it.value }
-            (lib.shelves() as? AbsorbHttpClient.Result.Ok)?.let { LibraryRepository.shelves.value = it.value }
+            (lib.shelves() as? AbsorbHttpClient.Result.Ok)?.let { LibraryRepository.shelves.value = it.value.distinctBy { shelf -> shelf.id } }
             if (LibraryRepository.libraries.value == null) {
                 (lib.libraries() as? AbsorbHttpClient.Result.Ok)?.let { LibraryRepository.libraries.value = it.value }
             }
@@ -366,9 +365,10 @@ private fun BookCard(
                     text = item.displayTitle,
                     style = MaterialTheme.typography.title3,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().basicMarquee(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(4.dp))
                 val status = when {
@@ -388,7 +388,7 @@ private fun BookCard(
                     text = status,
                     style = MaterialTheme.typography.caption3,
                     color = if (startingOnPhone || onPhone || loadedHere) colors.accentSoft else MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                    maxLines = 1,
+                    maxLines = 2,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(14.dp))

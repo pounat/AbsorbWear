@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import com.barnabas.absorb.wear.ui.components.RoundList
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -63,13 +63,13 @@ fun EpisodesScreen(creds: Credentials, onOpenEpisode: (InProgressItem) -> Unit) 
     LaunchedEffect(podcast.id, creds.serverUrl, reload) {
         error = null
         when (val r = withContext(Dispatchers.IO) { PodcastEpisodes.load(creds, podcast.id) }) {
-            is AbsorbHttpClient.Result.Ok -> episodes = r.value
+            is AbsorbHttpClient.Result.Ok -> episodes = r.value.distinctBy { it.id }
             is AbsorbHttpClient.Result.Unauthorized -> error = "Sign in again (HTTP ${r.code})"
             is AbsorbHttpClient.Result.Failed -> if (episodes == null) error = r.message
         }
     }
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    RoundList(state = listState) {
         item {
             Text(
                 text = podcast.displayTitle,

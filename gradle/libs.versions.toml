@@ -39,6 +39,8 @@ wear-compose-navigation = { group = "androidx.wear.compose", name = "compose-nav
 
 wear-complications-data-source = { group = "androidx.wear.watchface", name = "watchface-complications-data-source-ktx", version.ref = "watchface" }
 
+wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version = "1.0.0" }
+
 horologist-compose-layout = { group = "com.google.android.horologist", name = "horologist-compose-layout", version.ref = "horologist" }
 
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -62,13 +63,18 @@ fun BookRow(
 private fun RemoveButton(onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = Modifier.size(32.dp),
+        modifier = Modifier.size(48.dp),
         colors = ButtonDefaults.buttonColors(
-            backgroundColor = Color.White.copy(alpha = 0.14f),
+            backgroundColor = Color.Transparent,
             contentColor = Color.White,
         ),
     ) {
-        Icon(Icons.Rounded.Close, contentDescription = "Remove from watch", modifier = Modifier.size(16.dp))
+        Box(
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Close, contentDescription = "Remove from watch", modifier = Modifier.size(16.dp))
+        }
     }
 }
 
@@ -120,7 +126,7 @@ fun CoverCard(
                 }
             }
             if (trailing != null) {
-                Box(modifier = Modifier.padding(end = 8.dp)) { trailing() }
+                Box(modifier = Modifier.padding(end = 2.dp)) { trailing() }
             }
         }
         if (fraction != null && fraction > 0f) {
@@ -168,7 +174,7 @@ fun ShelfCard(
             .clickable(onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 60.dp).padding(start = 6.dp)) {
-            val covers = coverIds.take(3)
+            val covers = coverIds.take(if (faceRoom() == FaceRoom.FULL) 3 else 1)
             if (covers.isNotEmpty()) {
                 // The first cover sits on top; later ones peek out behind it.
                 Box(modifier = Modifier.width((44 + (covers.size - 1) * 16).dp).height(48.dp)) {

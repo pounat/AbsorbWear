@@ -27,15 +27,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.dialog.Alert
-import androidx.wear.compose.material.dialog.Dialog
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.playback.PlaybackManager.PlayTarget
 import com.barnabas.absorb.wear.player.AudioOutput
@@ -157,59 +154,53 @@ fun PlayOnPicker(
         iconColor = MaterialTheme.colors.onSurface.copy(alpha = 0.5f),
     )
 
-    Dialog(showDialog = open, onDismissRequest = onDismiss) {
-        Alert(
-            title = {
-                Text("Play on", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            },
-        ) {
-            item {
-                val hasOutput = outputName != null
-                Chip(
-                    onClick = {
+    RoundDialog(open = open, onDismiss = onDismiss, title = "Play on") {
+        item {
+            val hasOutput = outputName != null
+            Chip(
+                onClick = {
+                    onDismiss()
+                    if (!hasOutput) {
+                        awaitingOutput.value = true
+                        AudioOutput.launchOutputSwitcher(context)
+                    } else {
+                        PlaybackManager.setTarget(PlayTarget.WATCH)
+                        onWatch()
+                    }
+                },
+                label = { Text("This watch") },
+                secondaryLabel = { Text(outputName ?: "Connect Bluetooth device") },
+                icon = { Icon(Icons.Rounded.Watch, contentDescription = null, modifier = Modifier.size(ChipDefaults.IconSize)) },
+                colors = when {
+                    !hasOutput -> dimmedColors
+                    target == PlayTarget.WATCH -> ChipDefaults.primaryChipColors()
+                    else -> ChipDefaults.secondaryChipColors()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        item {
+            Chip(
+                onClick = {
+                    if (phoneReachable) {
                         onDismiss()
-                        if (!hasOutput) {
-                            awaitingOutput.value = true
-                            AudioOutput.launchOutputSwitcher(context)
-                        } else {
-                            PlaybackManager.setTarget(PlayTarget.WATCH)
-                            onWatch()
-                        }
-                    },
-                    label = { Text("This watch") },
-                    secondaryLabel = { Text(outputName ?: "Connect Bluetooth device") },
-                    icon = { Icon(Icons.Rounded.Watch, contentDescription = null, modifier = Modifier.size(ChipDefaults.IconSize)) },
-                    colors = when {
-                        !hasOutput -> dimmedColors
-                        target == PlayTarget.WATCH -> ChipDefaults.primaryChipColors()
-                        else -> ChipDefaults.secondaryChipColors()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            item {
-                Chip(
-                    onClick = {
-                        if (phoneReachable) {
-                            onDismiss()
-                            PlaybackManager.setTarget(PlayTarget.PHONE)
-                            onPhone()
-                        } else {
-                            // The phone may be back by now: look again.
-                            scope.launch { phoneReachable = PhoneAuthClient(context).canReachPhone() }
-                        }
-                    },
-                    label = { Text("Phone") },
-                    secondaryLabel = { Text(if (phoneReachable) "Absorb on your phone" else "Phone not connected") },
-                    icon = { Icon(Icons.Rounded.Smartphone, contentDescription = null, modifier = Modifier.size(ChipDefaults.IconSize)) },
-                    colors = when {
-                        !phoneReachable -> dimmedColors
-                        target == PlayTarget.PHONE -> ChipDefaults.primaryChipColors()
-                        else -> ChipDefaults.secondaryChipColors()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+                        PlaybackManager.setTarget(PlayTarget.PHONE)
+                        onPhone()
+                    } else {
+                        // The phone may be back by now: look again.
+                        scope.launch { phoneReachable = PhoneAuthClient(context).canReachPhone() }
+                    }
+                },
+                label = { Text("Phone") },
+                secondaryLabel = { Text(if (phoneReachable) "Absorb on your phone" else "Phone not connected") },
+                icon = { Icon(Icons.Rounded.Smartphone, contentDescription = null, modifier = Modifier.size(ChipDefaults.IconSize)) },
+                colors = when {
+                    !phoneReachable -> dimmedColors
+                    target == PlayTarget.PHONE -> ChipDefaults.primaryChipColors()
+                    else -> ChipDefaults.secondaryChipColors()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

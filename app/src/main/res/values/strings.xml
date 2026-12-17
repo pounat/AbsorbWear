@@ -4,6 +4,7 @@
     <string name="complication_now_playing">Now playing</string>
     <string name="complication_play_pause">Play / pause</string>
     <string name="auth_waiting_body">Sign in to Absorb on your phone and the watch picks it up, or sign in here.</string>
+    <string name="auth_waiting_body_phone">Sign in to Absorb on your phone and the watch picks it up.</string>
     <string name="auth_retry">Get it from the phone</string>
     <string name="auth_manual">Sign in on the watch</string>
 
