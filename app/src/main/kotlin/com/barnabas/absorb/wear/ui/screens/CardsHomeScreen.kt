@@ -11,7 +11,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,7 +59,7 @@ import com.barnabas.absorb.wear.ui.components.ExpressiveSpinner
 import com.barnabas.absorb.wear.ui.components.PlayOnPicker
 import com.barnabas.absorb.wear.ui.components.PlayTargetChip
 import com.barnabas.absorb.wear.ui.components.rememberOutputName
-import com.barnabas.absorb.wear.ui.components.PlayerRings
+import com.barnabas.absorb.wear.ui.components.PlayerRing
 import com.barnabas.absorb.wear.ui.components.rememberCoverColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
@@ -69,6 +67,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.barnabas.absorb.wear.ui.components.AuthorPill
 
 /**
  * Home as a deck of cards: the library first (shelves, search, settings),
@@ -344,7 +343,7 @@ private fun BookCard(
         BookCover(itemId = item.id, creds = creds, modifier = Modifier.fillMaxSize().blur(10.dp), cornerRadius = 0.dp)
         Box(Modifier.fillMaxSize().background(playerScrim(colors.accent)))
 
-        PlayerRings(bookProgress = fraction, chapterProgress = null, colors = colors) {
+        PlayerRing(progress = fraction, colors = colors) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -352,15 +351,8 @@ private fun BookCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = item.displaySubtitle.orEmpty(),
-                    style = MaterialTheme.typography.caption2,
-                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.65f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                )
+                item.displaySubtitle?.takeIf { it.isNotBlank() }?.let { AuthorPill(it, colors) }
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = item.displayTitle,
                     style = MaterialTheme.typography.title3,

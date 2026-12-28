@@ -109,17 +109,22 @@ private fun SignedInNavHost(creds: Credentials) {
         val s = PlaybackManager.uiState.value
         val sel = PlaybackManager.selection.value
         val id = s.itemId ?: sel?.itemId
+        val episodeId = if (s.itemId != null) s.episodeId else sel?.episodeId
         if (id != null) {
             openBook(
                 com.barnabas.absorb.wear.api.InProgressItem(
                     id = id,
                     media = com.barnabas.absorb.wear.api.InProgressItem.Media(
+                        // An episode's "author" is its podcast.
                         metadata = com.barnabas.absorb.wear.api.InProgressItem.Metadata(
-                            title = s.title ?: sel?.title,
-                            authorName = s.author ?: sel?.author,
+                            title = if (episodeId != null) s.author ?: sel?.author else s.title ?: sel?.title,
+                            authorName = if (episodeId != null) null else s.author ?: sel?.author,
                         ),
                         duration = s.durationMs / 1000.0,
                     ),
+                    recentEpisode = episodeId?.let {
+                        com.barnabas.absorb.wear.api.InProgressItem.RecentEpisode(id = it, title = s.title ?: sel?.title)
+                    },
                 ),
             )
         }
@@ -132,9 +137,15 @@ private fun SignedInNavHost(creds: Credentials) {
                 com.barnabas.absorb.wear.api.InProgressItem(
                     id = id,
                     media = com.barnabas.absorb.wear.api.InProgressItem.Media(
-                        metadata = com.barnabas.absorb.wear.api.InProgressItem.Metadata(title = p.title, authorName = p.author),
+                        metadata = com.barnabas.absorb.wear.api.InProgressItem.Metadata(
+                            title = if (p.episodeId != null) p.author else p.title,
+                            authorName = if (p.episodeId != null) null else p.author,
+                        ),
                         duration = p.durationMs / 1000.0,
                     ),
+                    recentEpisode = p.episodeId?.let {
+                        com.barnabas.absorb.wear.api.InProgressItem.RecentEpisode(id = it, title = p.title)
+                    },
                 ),
             )
         }

@@ -32,6 +32,13 @@ class LibraryRepository(private val creds: Credentials) {
 
     private val client = AbsorbHttpClient(creds)
 
+    /** Answers Audiobookshelf's paths: the server itself, or on BookOrbit
+     *  the companion that keeps its podcasts. */
+    private val abs = if (creds.isBookOrbit) CompanionPodcasts.client(creds) else client
+
+    private val onPodcasts: Boolean
+        get() = creds.isBookOrbit && selectedLibraryId() == CompanionPodcasts.LIBRARY_ID
+
     data class Shelf(val id: String, val label: String, val items: List<InProgressItem>)
 
     data class ProgressRow(val currentTimeSec: Double, val durationSec: Double, val fraction: Float, val finished: Boolean)
@@ -43,7 +50,7 @@ class LibraryRepository(private val creds: Credentials) {
     /** The libraries worth switching between. Audiobookshelf's ebook-only
      *  libraries (no audio at all in their stats) are left out; BookOrbit's
      *  podcast and ebook libraries likewise, and its import dock is not a
-     *  library it lists. */
+     *  library it lists. The companion's podcasts come last. */
     suspend fun libraries(): Result<List<Library>> {
         if (creds.isBookOrbit) {
             val element = when (val r = client.get("/api/v1/libraries", JsonElement.serializer())) {
@@ -61,7 +68,7 @@ class LibraryRepository(private val creds: Credentials) {
                     if (type == "podcasts" || type == "ebooks") return@mapNotNull null
                     val id = obj["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
                     Library(id, obj["name"]?.jsonPrimitive?.content ?: "Library")
-                },
+                } + if (CompanionPodcasts.available(creds)) listOf(Library(CompanionPodcasts.LIBRARY_ID, "Podcasts")) else emptyList(),
             )
         }
         val libs = when (val r = absLibraries()) {
@@ -99,7 +106,7 @@ class LibraryRepository(private val creds: Credentials) {
     }
 
     suspend fun shelves(): Result<List<Shelf>> {
-        val r = if (creds.isBookOrbit) bookOrbitShelves() else absShelves()
+        val r = if (creds.isBookOrbit && !onPodcasts) bookOrbitShelves() else absShelves()
         when (r) {
             is Result.Ok -> Log.i(TAG, "shelves (${creds.backend}): ${r.value.size}, ${r.value.sumOf { it.items.size }} item(s)")
             is Result.Unauthorized -> Log.w(TAG, "shelves: HTTP ${r.code}")
@@ -111,12 +118,13 @@ class LibraryRepository(private val creds: Credentials) {
     suspend fun search(query: String): Result<List<InProgressItem>> {
         val q = query.trim()
         if (q.isEmpty()) return Result.Ok(emptyList())
-        return if (creds.isBookOrbit) bookOrbitSearch(q) else absSearch(q)
+        return if (creds.isBookOrbit && !onPodcasts) bookOrbitSearch(q) else absSearch(q)
     }
 
     /** The user's playlists and the library's collections, each as a shelf,
      *  for the lists page. BookOrbit has collections only. */
     suspend fun lists(): Result<List<Shelf>> {
+        if (onPodcasts) return Result.Ok(emptyList())
         val r = if (creds.isBookOrbit) bookOrbitLists() else absLists()
         when (r) {
             is Result.Ok -> Log.i(TAG, "lists (${creds.backend}): ${r.value.size}")
@@ -192,10 +200,12 @@ class LibraryRepository(private val creds: Credentials) {
     }
 
     /** Every book's saved spot, keyed by item id (`item-episode` for a podcast
-     *  episode). Empty on BookOrbit, which keeps progress per book. */
+     *  episode). On BookOrbit, which keeps progress per book, only the
+     *  companion's episodes. */
     suspend fun progress(): Result<Map<String, ProgressRow>> {
-        if (creds.isBookOrbit) return Result.Ok(emptyMap())
-        return when (val r = client.get("/api/me", AbsMe.serializer())) {
+        if (creds.isBookOrbit && !CompanionPodcasts.available(creds)) return Result.Ok(emptyMap())
+        val path = if (creds.isBookOrbit) "/api/me/progress" else "/api/me"
+        return when (val r = abs.get(path, AbsMe.serializer())) {
             is Result.Ok -> Result.Ok(
                 r.value.mediaProgress.associate { p ->
                     val key = if (p.episodeId != null) "${p.libraryItemId}-${p.episodeId}" else p.libraryItemId
@@ -208,7 +218,7 @@ class LibraryRepository(private val creds: Credentials) {
     }
 
     private suspend fun absLibraries(): Result<List<AbsLibrary>> =
-        when (val r = client.get("/api/libraries", AbsLibraries.serializer())) {
+        when (val r = abs.get("/api/libraries", AbsLibraries.serializer())) {
             is Result.Ok -> Result.Ok(r.value.libraries.filter { it.mediaType == "book" || it.mediaType == "podcast" })
             is Result.Unauthorized -> Result.Unauthorized(r.code)
             is Result.Failed -> Result.Failed(r.message, r.code)
@@ -222,7 +232,7 @@ class LibraryRepository(private val creds: Credentials) {
         }
         val out = ArrayList<Shelf>()
         for (lib in libraries.take(4)) {
-            val r = client.get("/api/libraries/${lib.id}/personalized?minified=1&limit=12", JsonElement.serializer())
+            val r = abs.get("/api/libraries/${lib.id}/personalized?minified=1&limit=12", JsonElement.serializer())
             val shelves = when (r) {
                 is Result.Ok -> r.value
                 is Result.Unauthorized -> return Result.Unauthorized(r.code)
@@ -259,7 +269,7 @@ class LibraryRepository(private val creds: Credentials) {
         val encoded = URLEncoder.encode(q, "UTF-8")
         val out = ArrayList<InProgressItem>()
         for (lib in libraries.take(4)) {
-            val r = client.get("/api/libraries/${lib.id}/search?q=$encoded&limit=20", JsonElement.serializer())
+            val r = abs.get("/api/libraries/${lib.id}/search?q=$encoded&limit=20", JsonElement.serializer())
             val obj = when (r) {
                 is Result.Ok -> r.value as? JsonObject ?: continue
                 is Result.Unauthorized -> return Result.Unauthorized(r.code)

@@ -30,7 +30,7 @@ object BookDetailsLoader {
     private const val TAG = "AbsorbWearDetails"
 
     suspend fun load(creds: Credentials, itemId: String): Result<BookDetails> {
-        val r = if (creds.isBookOrbit) bookOrbit(creds, itemId) else abs(creds, itemId)
+        val r = if (creds.isBookOrbit && !CompanionPodcasts.isShow(creds, itemId)) bookOrbit(creds, itemId) else abs(creds, itemId)
         when (r) {
             is Result.Ok -> Log.i(TAG, "details for $itemId: ${r.value.chapterCount} chapters, series=${r.value.series}")
             is Result.Unauthorized -> Log.w(TAG, "details: HTTP ${r.code}")
@@ -40,7 +40,7 @@ object BookDetailsLoader {
     }
 
     private suspend fun abs(creds: Credentials, itemId: String): Result<BookDetails> {
-        return when (val r = AbsorbHttpClient(creds).get("/api/items/$itemId?expanded=1", JsonElement.serializer())) {
+        return when (val r = CompanionPodcasts.clientFor(creds, itemId).get("/api/items/$itemId?expanded=1", JsonElement.serializer())) {
             is Result.Ok -> {
                 val item = r.value as? JsonObject ?: return Result.Failed("Not a book")
                 val media = item["media"] as? JsonObject

@@ -1,52 +1,59 @@
 package com.barnabas.absorb.wear.ui.components
 
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.ButtonDefaults
-import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.Text
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The player's frame: the book's progress as a ring around the screen's
- * edge and the chapter's as a thinner ring just inside it, both open at
- * the bottom, in the book's colours. [content] sits inside the rings.
+ * edge, open at the bottom, with a bead at the spot it has reached, and
+ * the chapter's as a thinner ring just inside it when there are chapters.
+ * [content] sits inside the rings.
  */
 @Composable
-fun PlayerRings(
-    bookProgress: Float,
-    chapterProgress: Float?,
+fun PlayerRing(
+    progress: Float,
     colors: PlayerColors,
     modifier: Modifier = Modifier,
+    chapterProgress: Float? = null,
     moreHint: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -56,29 +63,41 @@ fun PlayerRings(
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowUp,
                 contentDescription = "More",
-                tint = colors.accentSoft.copy(alpha = 0.6f),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp).size(16.dp),
+                tint = colors.accentSoft.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(15.dp),
             )
         }
-        CircularProgressIndicator(
-            progress = bookProgress.coerceIn(0f, 1f),
-            modifier = Modifier.fillMaxSize().padding(1.dp),
-            startAngle = 135f,
-            endAngle = 45f,
-            indicatorColor = colors.accent,
-            trackColor = colors.accent.copy(alpha = 0.22f),
-            strokeWidth = 5.dp,
-        )
-        if (chapterProgress != null) {
-            CircularProgressIndicator(
-                progress = chapterProgress.coerceIn(0f, 1f),
-                modifier = Modifier.fillMaxSize().padding(9.dp),
-                startAngle = 135f,
-                endAngle = 45f,
-                indicatorColor = colors.accentSoft,
-                trackColor = colors.accentSoft.copy(alpha = 0.18f),
-                strokeWidth = 3.dp,
-            )
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = 4.dp.toPx()
+            val line = Stroke(4.5.dp.toPx(), cap = StrokeCap.Round)
+            val at = Offset(inset, inset)
+            val arc = Size(size.width - inset * 2, size.height - inset * 2)
+            if (chapterProgress != null) {
+                val inner = 10.dp.toPx()
+                val thin = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
+                val innerAt = Offset(inner, inner)
+                val innerArc = Size(size.width - inner * 2, size.height - inner * 2)
+                val chapterReached = 270f * chapterProgress.coerceIn(0f, 1f)
+                drawArc(colors.accentSoft.copy(alpha = 0.2f), 135f, 270f, false, innerAt, innerArc, style = thin)
+                if (chapterReached > 0f) drawArc(colors.accentSoft, 135f, chapterReached, false, innerAt, innerArc, style = thin)
+            }
+            val reached = 270f * progress.coerceIn(0f, 1f)
+            drawArc(colors.accent.copy(alpha = 0.3f), 135f, 270f, false, at, arc, style = line)
+            if (reached > 0f) {
+                drawArc(colors.accent, 135f, reached, false, at, arc, style = line)
+                val angle = Math.toRadians(135.0 + reached)
+                val bead = Offset(
+                    center.x + arc.width / 2 * cos(angle).toFloat(),
+                    center.y + arc.height / 2 * sin(angle).toFloat(),
+                )
+                val glow = 9.dp.toPx()
+                drawCircle(
+                    Brush.radialGradient(listOf(colors.accent.copy(alpha = 0.6f), Color.Transparent), center = bead, radius = glow),
+                    radius = glow,
+                    center = bead,
+                )
+                drawCircle(lerp(colors.accent, Color.White, 0.35f), radius = 3.6.dp.toPx(), center = bead)
+            }
         }
     }
 }
@@ -111,85 +130,60 @@ fun Modifier.slidingTitle(): Modifier = this
     }
     .basicMarquee()
 
-/** The big round play/pause button in the book's colour, with a soft halo;
- *  while [spinning] it shows the loading shape instead and cannot be pressed. */
+private enum class PlayFace { PLAY, PAUSE, WAIT }
+
+/** The big play/pause button in the book's color: a soft square while
+ *  paused, a circle while playing; while [spinning] it shows the loading
+ *  shape instead and cannot be pressed. */
 @Composable
 fun PlayPauseButton(
     isPlaying: Boolean,
     colors: PlayerColors,
     onClick: () -> Unit,
     spinning: Boolean = false,
-    size: Dp = 62.dp,
+    size: Dp = 58.dp,
+    squish: Squish = rememberSquish(),
+    spread: () -> Float = { 0.14f * squish.amount },
 ) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .border(2.dp, colors.accentSoft.copy(alpha = 0.55f), CircleShape)
-            .padding(4.dp),
+    val round by animateFloatAsState(
+        targetValue = if (isPlaying || spinning) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 380f),
+        label = "play shape",
+    )
+    SquircleButton(
+        squish = squish,
+        size = size,
+        fill = colors.accent.copy(alpha = if (spinning) 0.7f else 1f),
+        edge = lerp(colors.accent, Color.White, 0.25f),
+        glow = colors.accent.copy(alpha = 0.35f),
+        spread = spread,
+        roundness = { round },
+        enabled = !spinning,
+        onClick = onClick,
     ) {
-        Button(
-            onClick = onClick,
-            enabled = !spinning,
-            modifier = Modifier.fillMaxSize().clip(CircleShape),
-            colors = ButtonDefaults.buttonColors(
-                backgroundColor = colors.accent,
-                contentColor = colors.onAccent,
-                disabledBackgroundColor = colors.accent.copy(alpha = 0.7f),
-                disabledContentColor = colors.onAccent,
-            ),
-        ) {
-            if (spinning) {
-                ExpressiveSpinner(modifier = Modifier.size(26.dp), color = colors.onAccent)
+        AnimatedContent(
+            targetState = when {
+                spinning -> PlayFace.WAIT
+                isPlaying -> PlayFace.PAUSE
+                else -> PlayFace.PLAY
+            },
+            transitionSpec = {
+                (fadeIn(tween(160)) + scaleIn(tween(220), initialScale = 0.5f)) togetherWith
+                    (fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.5f))
+            },
+            contentAlignment = Alignment.Center,
+            label = "play icon",
+        ) { face ->
+            if (face == PlayFace.WAIT) {
+                ExpressiveSpinner(modifier = Modifier.size(size * 0.46f), color = colors.onAccent)
             } else {
                 Icon(
-                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (isPlaying) "Pause" else "Play",
-                    modifier = Modifier.size(34.dp),
+                    imageVector = if (face == PlayFace.PAUSE) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (face == PlayFace.PAUSE) "Pause" else "Play",
+                    modifier = Modifier.size(size * 0.56f),
                     tint = colors.onAccent,
                 )
             }
-        }
-    }
-}
-
-/**
- * A skip button: a translucent disc in the book's colour with the circling
- * arrow, mirrored for forward, and the number of seconds in its middle, so
- * any amount the phone app is set to reads right.
- */
-@Composable
-fun SkipButton(
-    seconds: Int,
-    forward: Boolean,
-    colors: PlayerColors,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(48.dp).clip(CircleShape),
-        colors = ButtonDefaults.buttonColors(
-            backgroundColor = colors.accentSoft.copy(alpha = 0.24f),
-            contentColor = Color.White,
-            disabledBackgroundColor = colors.accentSoft.copy(alpha = 0.1f),
-            disabledContentColor = Color.White.copy(alpha = 0.35f),
-        ),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Rounded.Replay,
-                contentDescription = if (forward) "Forward $seconds seconds" else "Back $seconds seconds",
-                modifier = Modifier
-                    .size(38.dp)
-                    .scale(scaleX = if (forward) -1f else 1f, scaleY = 1f),
-            )
-            Text(
-                text = seconds.toString(),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.offset(y = 2.dp),
-            )
         }
     }
 }

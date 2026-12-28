@@ -15,8 +15,19 @@ import com.barnabas.absorb.wear.auth.Credentials
  */
 object CoverArt {
 
+    // On BookOrbit a podcast is kept by the Absorb companion, under the same
+    // address, and its id is a UUID where a BookOrbit book's is a number.
+    private val showId = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
     fun url(creds: Credentials, itemId: String, width: Int = 240): String {
         val base = creds.serverUrl.removeSuffix("/")
+        // An episode can come as "<show>-<episode>".
+        val show = if (itemId.length > 37 && itemId[36] == '-') itemId.substring(0, 36) else itemId
+        if (creds.isBookOrbit && showId.matches(show)) {
+            val version = CoverVersions.of(itemId)
+            val url = "${CompanionPodcasts.base(creds.serverUrl)}/media/cover/$show"
+            return if (version > 0L) "$url?ts=$version" else url
+        }
         val url = if (creds.isBookOrbit) {
             "$base/api/v1/books/$itemId/thumbnail?medium=audio"
         } else {

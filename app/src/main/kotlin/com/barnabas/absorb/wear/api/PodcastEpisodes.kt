@@ -37,7 +37,7 @@ object PodcastEpisodes {
     private data class Media(val episodes: List<Episode> = emptyList())
 
     suspend fun load(creds: Credentials, itemId: String): Result<List<Episode>> =
-        when (val r = AbsorbHttpClient(creds).get("/api/items/$itemId?expanded=1", Item.serializer())) {
+        when (val r = CompanionPodcasts.clientFor(creds, itemId).get("/api/items/$itemId?expanded=1", Item.serializer())) {
             is Result.Ok -> Result.Ok(
                 r.value.media?.episodes.orEmpty().sortedWith(
                     compareByDescending<Episode> { it.publishedAt ?: 0L }.thenByDescending { it.index ?: 0 },

@@ -67,7 +67,7 @@ class NowPlayingComplicationService : SuspendingComplicationDataSourceService() 
         val description = plain(if (book == null) "Absorb, nothing playing" else "$title, $status, $percent")
 
         return when (type) {
-            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain(percent ?: "Absorb"), description)
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain(percent ?: "--"), description)
                 .apply { if (book != null) setTitle(plain(title)) }
                 .setMonochromaticImage(wave)
                 .setTapAction(tap)
@@ -83,8 +83,9 @@ class NowPlayingComplicationService : SuspendingComplicationDataSourceService() 
                 max = 100f,
                 contentDescription = description,
             )
-                .setText(plain(percent ?: "Absorb"))
-                .apply { if (book != null) setTitle(plain(title)) }
+                // A round slot has room for the icon and the percent only, so with
+                // nothing loaded it is just the icon.
+                .apply { if (percent != null) setText(plain(percent)) }
                 .setMonochromaticImage(wave)
                 .setTapAction(tap)
                 .build()

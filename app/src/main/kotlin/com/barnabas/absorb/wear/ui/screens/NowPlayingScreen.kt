@@ -1,25 +1,14 @@
 package com.barnabas.absorb.wear.ui.screens
 
-import android.media.AudioDeviceCallback
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,37 +19,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
 import androidx.wear.compose.foundation.rememberActiveFocusRequester
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.CompactChip
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.TimeTextDefaults
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.Scaffold
-import androidx.wear.compose.material.Text
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.playback.PlaybackManager.PlayTarget
 import com.barnabas.absorb.wear.player.AudioOutput
 import com.barnabas.absorb.wear.player.PlayerStateStore
-import com.barnabas.absorb.wear.sync.PhoneAuthClient
 import com.barnabas.absorb.wear.sync.PlayerCommandClient
 import com.barnabas.absorb.wear.ui.components.BookCover
 import com.barnabas.absorb.wear.ui.playerScrim
@@ -69,18 +43,15 @@ import com.barnabas.absorb.wear.ui.components.FaceActionChip
 import com.barnabas.absorb.wear.ui.components.FaceActionStore
 import com.barnabas.absorb.wear.ui.components.PlayerActions
 import com.barnabas.absorb.wear.ui.components.PlayOnPicker
-import com.barnabas.absorb.wear.ui.components.PlayPauseButton
 import com.barnabas.absorb.wear.ui.components.FaceRoom
-import com.barnabas.absorb.wear.ui.components.PlayerRings
 import com.barnabas.absorb.wear.ui.components.faceRoom
-import com.barnabas.absorb.wear.ui.components.slidingTitle
 import com.barnabas.absorb.wear.ui.components.rememberOutputName
-import com.barnabas.absorb.wear.ui.components.SkipButton
 import com.barnabas.absorb.wear.ui.components.rememberCoverColors
 import com.barnabas.absorb.wear.ui.components.PlayerMorePage
 import com.barnabas.absorb.wear.ui.components.sleepLabel
 import com.barnabas.absorb.wear.api.AbsorbHttpClient
 import com.barnabas.absorb.wear.api.BookmarkRepository
+import com.barnabas.absorb.wear.api.CompanionPodcasts
 import com.barnabas.absorb.wear.playback.SleepTimer
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -90,6 +61,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.barnabas.absorb.wear.ui.components.FaceChip
+import com.barnabas.absorb.wear.ui.components.FaceClock
+import com.barnabas.absorb.wear.ui.components.FaceTime
+import com.barnabas.absorb.wear.ui.components.PlayerFaceContent
+import com.barnabas.absorb.wear.ui.components.PlayerRing
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.HeadsetOff
+import androidx.compose.material.icons.rounded.Smartphone
 
 /**
  * The player, which is also where a tapped book waits to be played: it
@@ -229,7 +208,7 @@ fun NowPlayingScreen(
                 false
             } else {
                 withContext(Dispatchers.IO) {
-                    BookmarkRepository(c).add(id, state.positionMs / 1000.0, state.chapterTitle?.takeIf { it.isNotBlank() } ?: "Bookmark")
+                    BookmarkRepository(c).add(CompanionPodcasts.bookmarkKey(c, id, state.episodeId), state.positionMs / 1000.0, state.chapterTitle?.takeIf { it.isNotBlank() } ?: "Bookmark")
                 } is AbsorbHttpClient.Result.Ok
             }
         },
@@ -241,12 +220,18 @@ fun NowPlayingScreen(
     Scaffold(
         timeText = {
             if (pagerState.currentPage == 0) {
-                TimeText(
-                    contentPadding = PaddingValues(top = 13.dp),
-                    timeTextStyle = TimeTextDefaults.timeTextStyle(
-                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                        fontSize = 12.sp,
-                    ),
+                FaceClock(
+                    icon = when {
+                        target == PlayTarget.PHONE -> Icons.Rounded.Smartphone
+                        outputName == null -> Icons.Rounded.HeadsetOff
+                        else -> Icons.Rounded.Headphones
+                    },
+                    description = when {
+                        target == PlayTarget.PHONE -> "Plays on the phone"
+                        outputName == null -> "No headphones connected"
+                        else -> "Plays on $outputName"
+                    },
+                    colors = colors,
                 )
             }
         },
@@ -301,177 +286,99 @@ fun NowPlayingScreen(
                         )
                     }
 
-                    PlayerRings(bookProgress = progress, chapterProgress = chapterProgress, colors = colors, moreHint = faceRoom() == FaceRoom.FULL) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            val room = faceRoom()
-                            if (room == FaceRoom.FULL) {
-                                Text(
-                                    text = author.orEmpty(),
-                                    style = MaterialTheme.typography.caption2,
-                                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.65f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-
-                            Text(
-                                text = title.orEmpty(),
-                                style = MaterialTheme.typography.title3,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .slidingTitle(),
-                            )
-
-                            if (loaded && state.chapterTitle != null && room != FaceRoom.LEAST) {
-                                Text(
-                                    text = state.chapterTitle.orEmpty(),
-                                    style = MaterialTheme.typography.caption3,
-                                    color = colors.accentSoft,
-                                    maxLines = 1,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .slidingTitle(),
-                                )
-                            }
-
-                            Spacer(Modifier.height(2.dp))
-
-                            val lines = timeLines(
-                                positionMs = state.positionMs,
-                                durationMs = state.durationMs,
-                                chapterStartMs = state.chapterStartMs,
-                                chapterEndMs = state.chapterEndMs,
-                                timeScale = timeScale,
-                            )
-                            val status = when {
-                                loaded && state.error != null -> state.error
-                                blocked && keeping != null -> "Keeping ${(keeping.fraction * 100).roundToInt()}%"
-                                blocked -> "Downloads only: keep this book to play it here"
-                                target == PlayTarget.PHONE && !loaded -> "Plays on your phone"
-                                loaded && state.needsAudioOutput -> "Connect Bluetooth headphones to listen"
-                                loaded && !state.isReady -> "Loading…"
-                                loaded && state.isBuffering -> "Buffering…"
-                                loaded -> lines.first
-                                else -> "Loading…"
-                            }
-                            Text(
-                                text = status.orEmpty(),
-                                style = MaterialTheme.typography.caption3,
-                                color = if (loaded && (state.error != null || state.needsAudioOutput)) MaterialTheme.colors.error
-                                else MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                                maxLines = 2,
-                                textAlign = TextAlign.Center,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val second = lines.second
-                            if (status == lines.first && second != null && room == FaceRoom.FULL) {
-                                Text(
-                                    text = second,
-                                    style = MaterialTheme.typography.caption3,
-                                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                                    maxLines = 1,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-
-                            Spacer(Modifier.height(4.dp))
-
-                            val spinning = !blocked && target == PlayTarget.WATCH && (!loaded || (!state.isReady && !state.isPlaying)) &&
-                                !(loaded && state.error != null)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(if (room == FaceRoom.FULL) 10.dp else 3.dp),
-                                modifier = Modifier.wrapContentWidth(unbounded = true),
-                            ) {
-                                SkipButton(
-                                    seconds = state.skipBackSec,
-                                    forward = false,
-                                    colors = colors,
-                                    enabled = loaded,
-                                    onClick = { PlaybackManager.seekBack() },
-                                )
-                                PlayPauseButton(
-                                    isPlaying = loaded && state.isPlaying,
-                                    colors = colors,
-                                    spinning = spinning,
-                                    size = if (room == FaceRoom.FULL) 58.dp else 54.dp,
-                                    onClick = {
-                                        when {
-                                            target == PlayTarget.PHONE -> playOnPhone()
-                                            loaded -> PlaybackManager.playPause()
-                                            // Play on a book that must be kept first starts keeping it.
-                                            blocked -> sel?.let { s ->
-                                                val c = creds ?: return@let
-                                                if (keeping == null) scope.launch {
-                                                    com.barnabas.absorb.wear.download.BookDownloads.start(
-                                                        c,
-                                                        com.barnabas.absorb.wear.api.InProgressItem(
-                                                            id = s.itemId,
-                                                            media = com.barnabas.absorb.wear.api.InProgressItem.Media(
-                                                                // An episode's "author" is its podcast.
-                                                                metadata = if (s.episodeId != null) {
-                                                                    com.barnabas.absorb.wear.api.InProgressItem.Metadata(title = s.author)
-                                                                } else {
-                                                                    com.barnabas.absorb.wear.api.InProgressItem.Metadata(title = s.title, authorName = s.author)
-                                                                },
-                                                            ),
-                                                            recentEpisode = s.episodeId?.let {
-                                                                com.barnabas.absorb.wear.api.InProgressItem.RecentEpisode(id = it, title = s.title)
-                                                            },
-                                                        ),
-                                                    )
-                                                }
-                                            }
-                                            else -> loadHere()
+                    PlayerRing(progress = progress, chapterProgress = chapterProgress, colors = colors, moreHint = faceRoom() == FaceRoom.FULL) {
+                        val lines = timeLines(
+                            positionMs = state.positionMs,
+                            durationMs = state.durationMs,
+                            chapterStartMs = state.chapterStartMs,
+                            chapterEndMs = state.chapterEndMs,
+                            timeScale = timeScale,
+                        )
+                        val status = when {
+                            loaded && state.error != null -> state.error
+                            blocked && keeping != null -> "Keeping ${(keeping.fraction * 100).roundToInt()}%"
+                            blocked -> "Downloads only: keep this book to play it here"
+                            target == PlayTarget.PHONE && !loaded -> "Plays on your phone"
+                            loaded && state.needsAudioOutput -> "Connect Bluetooth headphones to listen"
+                            loaded && !state.isReady -> "Loading…"
+                            loaded && state.isBuffering -> "Buffering…"
+                            loaded -> null
+                            else -> "Loading…"
+                        }
+                        PlayerFaceContent(
+                            itemId = itemId,
+                            author = author,
+                            title = title,
+                            chapter = state.chapterTitle.takeIf { loaded },
+                            bookTime = FaceTime(lines.first, progress),
+                            chapterTime = lines.second?.let { FaceTime(it, chapterProgress ?: 0f) },
+                            status = status,
+                            statusIsError = loaded && (state.error != null || state.needsAudioOutput),
+                            colors = colors,
+                            isPlaying = loaded && state.isPlaying,
+                            spinning = !blocked && target == PlayTarget.WATCH && (!loaded || (!state.isReady && !state.isPlaying)) &&
+                                !(loaded && state.error != null),
+                            skipBackSec = state.skipBackSec,
+                            skipForwardSec = state.skipForwardSec,
+                            skipEnabled = loaded,
+                            onSkipBack = { PlaybackManager.seekBack() },
+                            onSkipForward = { PlaybackManager.seekForward() },
+                            onPlayPause = {
+                                when {
+                                    target == PlayTarget.PHONE -> playOnPhone()
+                                    loaded -> PlaybackManager.playPause()
+                                    // Play on a book that must be kept first starts keeping it.
+                                    blocked -> sel?.let { s ->
+                                        val c = creds ?: return@let
+                                        if (keeping == null) scope.launch {
+                                            com.barnabas.absorb.wear.download.BookDownloads.start(
+                                                c,
+                                                com.barnabas.absorb.wear.api.InProgressItem(
+                                                    id = s.itemId,
+                                                    media = com.barnabas.absorb.wear.api.InProgressItem.Media(
+                                                        // An episode's "author" is its podcast.
+                                                        metadata = if (s.episodeId != null) {
+                                                            com.barnabas.absorb.wear.api.InProgressItem.Metadata(title = s.author)
+                                                        } else {
+                                                            com.barnabas.absorb.wear.api.InProgressItem.Metadata(title = s.title, authorName = s.author)
+                                                        },
+                                                    ),
+                                                    recentEpisode = s.episodeId?.let {
+                                                        com.barnabas.absorb.wear.api.InProgressItem.RecentEpisode(id = it, title = s.title)
+                                                    },
+                                                ),
+                                            )
                                         }
-                                    },
-                                )
-                                SkipButton(
-                                    seconds = state.skipForwardSec,
-                                    forward = true,
+                                    }
+                                    else -> loadHere()
+                                }
+                            },
+                        ) {
+                            val timer = sleep
+                            // The running timer, unless it is the face's own chip.
+                            val timerChip = timer != null && faceAction != FaceAction.SLEEP
+                            if (loaded && state.error != null) {
+                                FaceChip(label = "Retry", icon = null, description = null, colors = colors, onClick = { PlaybackManager.retry(context) })
+                            } else if (loaded && state.needsAudioOutput) {
+                                FaceChip(label = "Output", icon = null, description = null, colors = colors, onClick = { AudioOutput.launchOutputSwitcher(context) })
+                            } else {
+                                FaceActionChip(
+                                    action = faceAction,
+                                    actions = actions,
                                     colors = colors,
                                     enabled = loaded,
-                                    onClick = { PlaybackManager.seekForward() },
+                                    hasChapters = state.chapters.isNotEmpty(),
+                                    iconOnly = timerChip,
                                 )
                             }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                val timer = sleep
-                                if (loaded && state.error != null) {
-                                    CompactChip(
-                                        onClick = { PlaybackManager.retry(context) },
-                                        label = { Text("Retry") },
-                                    )
-                                } else if (loaded && state.needsAudioOutput) {
-                                    CompactChip(
-                                        onClick = { AudioOutput.launchOutputSwitcher(context) },
-                                        label = { Text("Output") },
-                                    )
-                                } else {
-                                    FaceActionChip(action = faceAction, actions = actions, enabled = loaded, hasChapters = state.chapters.isNotEmpty())
-                                }
-                                // The running timer, unless it is the face's own chip.
-                                if (timer != null && faceAction != FaceAction.SLEEP) {
-                                    SleepChip(
-                                        label = if (timer.isChapter) "Chapter" else formatDuration(timer.remainingMs),
-                                        onClick = actions.onSleepTap,
-                                    )
-                                }
+                            if (timer != null && timerChip) {
+                                FaceChip(
+                                    label = if (timer.isChapter) "Chapter" else formatDuration(timer.remainingMs),
+                                    icon = Icons.Rounded.Bedtime,
+                                    description = "Sleep timer",
+                                    colors = colors,
+                                    onClick = actions.onSleepTap,
+                                )
                             }
                         }
                     }
@@ -530,23 +437,6 @@ internal fun timeLines(
         null
     }
     return book to chapter
-}
-
-/** The sleep timer's chip on the face: the moon and what is left. */
-@Composable
-internal fun SleepChip(label: String, onClick: () -> Unit) {
-    CompactChip(
-        onClick = onClick,
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.Bedtime,
-                contentDescription = "Sleep timer",
-                modifier = Modifier.size(ChipDefaults.SmallIconSize),
-            )
-        },
-        label = { Text(label, maxLines = 1, softWrap = false) },
-        colors = ChipDefaults.secondaryChipColors(),
-    )
 }
 
 internal fun formatDuration(ms: Long): String {

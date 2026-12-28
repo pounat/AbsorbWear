@@ -32,6 +32,7 @@ import androidx.wear.compose.material.Text
 import com.barnabas.absorb.wear.api.AbsorbHttpClient
 import com.barnabas.absorb.wear.api.Bookmark
 import com.barnabas.absorb.wear.api.BookmarkRepository
+import com.barnabas.absorb.wear.api.CompanionPodcasts
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.player.PlayerStateStore
@@ -63,6 +64,8 @@ fun BookmarksScreen(creds: Credentials, source: String, onBack: () -> Unit) {
 
     val fromWatch = source == SOURCE_WATCH
     val itemId = if (fromWatch) watch.itemId else phone?.itemId
+    val episodeId = if (fromWatch) watch.episodeId else phone?.episodeId
+    val markKey = itemId?.let { CompanionPodcasts.bookmarkKey(creds, it, episodeId) }
     val positionMs = if (fromWatch) watch.positionMs else phone?.positionMs ?: 0L
     val chapterTitle = if (fromWatch) watch.chapterTitle else phone?.chapter
     val speed = if (fromWatch) watch.speed else phone?.speed ?: 1f
@@ -79,8 +82,8 @@ fun BookmarksScreen(creds: Credentials, source: String, onBack: () -> Unit) {
         saved = null
     }
 
-    LaunchedEffect(itemId, reload) {
-        val id = itemId ?: return@LaunchedEffect
+    LaunchedEffect(markKey, reload) {
+        val id = markKey ?: return@LaunchedEffect
         error = null
         when (val r = withContext(Dispatchers.IO) { repo.list(id) }) {
             is AbsorbHttpClient.Result.Ok -> Unit
@@ -100,7 +103,7 @@ fun BookmarksScreen(creds: Credentials, source: String, onBack: () -> Unit) {
     }
 
     fun addHere() {
-        val id = itemId ?: return
+        val id = markKey ?: return
         scope.launch {
             if (fromWatch) {
                 val r = withContext(Dispatchers.IO) { repo.add(id, positionMs / 1000.0, chapterTitle?.takeIf { it.isNotBlank() } ?: "Bookmark") }
@@ -117,7 +120,7 @@ fun BookmarksScreen(creds: Credentials, source: String, onBack: () -> Unit) {
     // For the phone's book the phone's own list wins: it holds the server's
     // bookmarks and the ones kept on the phone when the server has no place
     // for them (a narrated EPUB on BookOrbit), and it arrives at once.
-    val bookmarks = itemId?.let { id ->
+    val bookmarks = markKey?.let { id ->
         val fromPhone = phoneBookmarks?.takeIf { !fromWatch && it.itemId == id }
         fromPhone?.bookmarks ?: cache[id]
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import com.barnabas.absorb.wear.api.AbsorbHttpClient
+import com.barnabas.absorb.wear.api.CompanionPodcasts
 import com.barnabas.absorb.wear.auth.CredentialStore
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.download.BookDownloads
@@ -40,6 +41,7 @@ class PlaybackRepository(private val creds: Credentials) {
         // sentence timings, which froze the screen for seconds.
         lastDevice = device
         kept(itemId, episodeId)?.let { return@withContext it }
+        if (CompanionPodcasts.isShow(creds, itemId)) return@withContext startEpisode(itemId, episodeId, device)
         bookOrbit?.let { return@withContext it.start(itemId) }
         val path = if (episodeId != null) {
             "/api/items/$itemId/play/$episodeId"
@@ -62,6 +64,42 @@ class PlaybackRepository(private val creds: Credentials) {
         session
     }
 
+    /** An episode the companion keeps. Its listening goes up the way a kept
+     *  episode's does, which outlasts the companion's own sessions, and the
+     *  audio comes from the address a kept copy has. */
+    private suspend fun startEpisode(
+        showId: String,
+        episodeId: String?,
+        device: DeviceInfo,
+    ): AbsorbHttpClient.Result<PlaybackSession> {
+        if (episodeId == null) return AbsorbHttpClient.Result.Failed("Pick an episode")
+        val body = json.encodeToString(PlayRequest.serializer(), PlayRequest(deviceInfo = device))
+        val r = CompanionPodcasts.client(creds).post("/api/items/$showId/play/$episodeId", body, PlaybackSession.serializer())
+        if (r !is AbsorbHttpClient.Result.Ok) return r
+        return AbsorbHttpClient.Result.Ok(
+            r.value.copy(
+                id = AbsLocalPlayback.newSessionId(showId, episodeId),
+                audioTracks = r.value.audioTracks.map { it.copy(contentUrl = CompanionPodcasts.fileUrl(creds, showId, episodeId)) },
+            ),
+        )
+    }
+
+    private suspend fun syncEpisode(
+        sessionId: String,
+        currentTime: Double,
+        timeListened: Double,
+        duration: Double,
+    ): AbsorbHttpClient.Result<Unit> {
+        val client = CompanionPodcasts.client(creds)
+        // The companion does not take reaching the end as finished by itself.
+        val (showId, episodeId) = AbsLocalPlayback.itemOf(sessionId)
+        if (duration > 0 && currentTime >= duration && episodeId != null) {
+            val done = client.patchForStatus("/api/me/progress/$showId/$episodeId", """{"isFinished":true,"currentTime":$duration,"duration":$duration}""")
+            if (done !is AbsorbHttpClient.Result.Ok) return done
+        }
+        return AbsLocalPlayback(client, device()).sync(sessionId, currentTime, timeListened, duration)
+    }
+
     /** `POST /api/session/:id/sync`: report current position + listened time. */
     suspend fun sync(
         sessionId: String,
@@ -69,6 +107,9 @@ class PlaybackRepository(private val creds: Credentials) {
         timeListened: Double,
         duration: Double,
     ): AbsorbHttpClient.Result<Unit> = withContext(Dispatchers.IO) {
+        if (creds.isBookOrbit && AbsLocalPlayback.isLocalSession(sessionId)) {
+            return@withContext syncEpisode(sessionId, currentTime, timeListened, duration)
+        }
         bookOrbit?.let { return@withContext it.sync(sessionId, currentTime, timeListened) }
         if (AbsNarrationPlayback.isNarrationSession(sessionId)) {
             return@withContext narration?.sync(sessionId, currentTime, timeListened, duration, device())
@@ -93,6 +134,7 @@ class PlaybackRepository(private val creds: Credentials) {
      *  sync just before). */
     suspend fun close(sessionId: String, currentTime: Double? = null): AbsorbHttpClient.Result<Unit> =
         withContext(Dispatchers.IO) {
+            if (creds.isBookOrbit && AbsLocalPlayback.isLocalSession(sessionId)) return@withContext AbsorbHttpClient.Result.Ok(Unit)
             bookOrbit?.let { return@withContext it.close(sessionId, currentTime) }
             // Narration and local sessions have nothing to close; the sync
             // just before saved the spot.
@@ -117,6 +159,7 @@ class PlaybackRepository(private val creds: Credentials) {
         val serverPosition = withTimeoutOrNull(2_500) { serverPosition(itemId, episodeId, book.session) }
         val position = serverPosition ?: book.lastPositionSec ?: book.session.currentTime
         val id = when {
+            CompanionPodcasts.isShow(creds, itemId) -> AbsLocalPlayback.newSessionId(itemId, episodeId)
             creds.isBookOrbit -> "bo-$itemId-${System.currentTimeMillis()}"
             book.isNarration -> "narr-$itemId-${System.currentTimeMillis()}"
             else -> AbsLocalPlayback.newSessionId(itemId, episodeId)
@@ -132,10 +175,11 @@ class PlaybackRepository(private val creds: Credentials) {
      *  when it cannot say. The kept session's tracks turn BookOrbit's
      *  track-local state into a book-absolute time without the manifest. */
     private suspend fun serverPosition(itemId: String, episodeId: String?, session: PlaybackSession): Double? {
-        if (!creds.isBookOrbit) {
+        if (!creds.isBookOrbit || CompanionPodcasts.isShow(creds, itemId)) {
             val path = if (episodeId != null) "/api/me/progress/$itemId/$episodeId" else "/api/me/progress/$itemId"
-            val r = client.get(path, AbsProgressRow.serializer())
-            return (r as? AbsorbHttpClient.Result.Ok)?.value?.currentTime
+            val r = CompanionPodcasts.clientFor(creds, itemId).get(path, AbsProgressRow.serializer())
+            // A finished one starts over, as a streamed session does.
+            return (r as? AbsorbHttpClient.Result.Ok)?.value?.let { if (it.isFinished) 0.0 else it.currentTime }
         }
         val first = session.audioTracks.firstOrNull()?.contentUrl.orEmpty()
         val narrated = first.contains("/media-overlay/file/") || first.startsWith("${AbsNarration.SCHEME}://")
@@ -156,7 +200,7 @@ class PlaybackRepository(private val creds: Credentials) {
     }
 
     @Serializable
-    private data class AbsProgressRow(val currentTime: Double = 0.0)
+    private data class AbsProgressRow(val currentTime: Double = 0.0, val isFinished: Boolean = false)
 
     @Serializable
     data class DeviceInfo(

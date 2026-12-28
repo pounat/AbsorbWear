@@ -9,7 +9,10 @@ import kotlinx.serialization.Serializable
  *  is not at hand. Null when the server could not say. */
 object ChapterList {
 
-    suspend fun load(creds: Credentials, itemId: String): List<Chapter>? {
+    suspend fun load(creds: Credentials, itemId: String, episodeId: String? = null): List<Chapter>? {
+        if (episodeId != null) {
+            return (PodcastEpisodes.load(creds, itemId) as? Result.Ok)?.value?.firstOrNull { it.id == episodeId }?.chapters
+        }
         val client = AbsorbHttpClient(creds)
         if (creds.isBookOrbit) {
             val manifest = (client.get("/api/v1/audiobooks/$itemId/manifest", BoManifest.serializer()) as? Result.Ok)?.value ?: return null

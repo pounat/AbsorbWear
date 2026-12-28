@@ -14,6 +14,7 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Requirements
 import com.barnabas.absorb.wear.api.AbsorbHttpClient
 import com.barnabas.absorb.wear.api.InProgressItem
+import com.barnabas.absorb.wear.api.CompanionPodcasts
 import com.barnabas.absorb.wear.api.PodcastEpisodes
 import com.barnabas.absorb.wear.auth.CredentialStore
 import com.barnabas.absorb.wear.auth.Credentials
@@ -211,7 +212,8 @@ object BookDownloads {
         val length = episode.lengthSec
         val track = AudioTrack(
             index = 1,
-            contentUrl = "/api/items/$itemId/file/$ino",
+            contentUrl = if (CompanionPodcasts.isShow(creds, itemId)) CompanionPodcasts.fileUrl(creds, itemId, episodeId)
+            else "/api/items/$itemId/file/$ino",
             duration = length,
             startOffset = 0.0,
             mimeType = file.mimeType,

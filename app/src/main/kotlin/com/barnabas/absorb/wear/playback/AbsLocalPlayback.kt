@@ -93,8 +93,8 @@ class AbsLocalPlayback(private val client: AbsorbHttpClient, private val device:
         sessions[sessionId]?.let { return it }
         val m = SESSION_ID.matchEntire(sessionId) ?: return null
         // An episode's id carries the podcast and the episode, see [newSessionId].
-        val item = m.groupValues[1]
-        val s = Session(item.substringBefore('~'), item.substringAfter('~', "").ifEmpty { null }, m.groupValues[2].toLong())
+        val (itemId, episodeId) = itemOf(sessionId)
+        val s = Session(itemId, episodeId, m.groupValues[2].toLong())
         // Rebuilt after the process was reclaimed: carry on from the total
         // the server already has, or a replayed save would shrink it.
         synchronized(totalsLock) {
@@ -149,6 +149,12 @@ class AbsLocalPlayback(private val client: AbsorbHttpClient, private val device:
 
         fun newSessionId(itemId: String, episodeId: String? = null): String =
             "local-${keepKey(itemId, episodeId)}-${System.currentTimeMillis()}"
+
+        /** The item and episode a session id was made for. */
+        fun itemOf(sessionId: String): Pair<String, String?> {
+            val item = SESSION_ID.matchEntire(sessionId)?.groupValues?.get(1).orEmpty()
+            return item.substringBefore('~') to item.substringAfter('~', "").ifEmpty { null }
+        }
 
         fun isLocalSession(sessionId: String): Boolean = sessionId.startsWith("local-")
     }

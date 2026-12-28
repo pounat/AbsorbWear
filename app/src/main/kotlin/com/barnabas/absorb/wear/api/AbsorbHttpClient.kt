@@ -31,7 +31,11 @@ import java.net.URL
  * Note: this is for the JSON API (bearer header). ABS audio *streams*
  * authenticate with a `?token=` query param instead, see StreamUrl.
  */
-class AbsorbHttpClient(private val initialCreds: Credentials) {
+class AbsorbHttpClient(
+    private val initialCreds: Credentials,
+    /** Where paths start, when that is not the server's own address. */
+    private val baseUrl: String? = null,
+) {
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -147,13 +151,13 @@ class AbsorbHttpClient(private val initialCreds: Credentials) {
         try {
             Result.Ok(json.decodeFromString(deserializer, body))
         } catch (e: SerializationException) {
-            Result.Failed("Bad response shape")
+            Result.Failed(BAD_SHAPE)
         } catch (e: IllegalArgumentException) {
-            Result.Failed("Bad response shape")
+            Result.Failed(BAD_SHAPE)
         }
 
     private fun openConnection(path: String, method: String, creds: Credentials): HttpURLConnection {
-        val base = creds.serverUrl.removeSuffix("/")
+        val base = baseUrl ?: creds.serverUrl.removeSuffix("/")
         val url = URL(base + (if (path.startsWith("/")) path else "/$path"))
         return (url.openConnection() as HttpURLConnection).apply {
             requestMethod = method
@@ -166,5 +170,9 @@ class AbsorbHttpClient(private val initialCreds: Credentials) {
             setRequestProperty("User-Agent", "AbsorbWear/0.2.0")
             creds.customHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
         }
+    }
+
+    companion object {
+        const val BAD_SHAPE = "Bad response shape"
     }
 }

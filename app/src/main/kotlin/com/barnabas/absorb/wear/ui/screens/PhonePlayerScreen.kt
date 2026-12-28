@@ -3,17 +3,13 @@ package com.barnabas.absorb.wear.ui.screens
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,21 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
 import androidx.wear.compose.foundation.rememberActiveFocusRequester
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.TimeTextDefaults
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import com.barnabas.absorb.wear.auth.Credentials
@@ -59,12 +48,8 @@ import com.barnabas.absorb.wear.ui.components.FaceActionChip
 import com.barnabas.absorb.wear.ui.components.FaceActionStore
 import com.barnabas.absorb.wear.ui.components.PlayerActions
 import com.barnabas.absorb.wear.ui.components.PlayOnPicker
-import com.barnabas.absorb.wear.ui.components.PlayPauseButton
 import com.barnabas.absorb.wear.ui.components.FaceRoom
-import com.barnabas.absorb.wear.ui.components.PlayerRings
 import com.barnabas.absorb.wear.ui.components.faceRoom
-import com.barnabas.absorb.wear.ui.components.slidingTitle
-import com.barnabas.absorb.wear.ui.components.SkipButton
 import com.barnabas.absorb.wear.ui.components.rememberCoverColors
 import com.barnabas.absorb.wear.ui.components.rememberOutputName
 import androidx.compose.foundation.pager.VerticalPager
@@ -74,6 +59,14 @@ import com.barnabas.absorb.wear.ui.components.PlayerMorePage
 import com.barnabas.absorb.wear.ui.components.sleepLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.barnabas.absorb.wear.ui.components.FaceChip
+import com.barnabas.absorb.wear.ui.components.FaceClock
+import com.barnabas.absorb.wear.ui.components.FaceTime
+import com.barnabas.absorb.wear.ui.components.PlayerFaceContent
+import com.barnabas.absorb.wear.ui.components.PlayerRing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Smartphone
 
 /**
  * Controls for what the phone is playing, Spotify-style: the phone pushes
@@ -181,7 +174,7 @@ fun PhonePlayerScreen(
             } else {
                 resumeAt = p.positionMs / 1000.0
             }
-            PlaybackManager.load(context, c, itemId, null, p.title, p.author, resumeAt)
+            PlaybackManager.load(context, c, itemId, p.episodeId, p.title, p.author, resumeAt)
             onOpenWatchPlayer()
         }
     }
@@ -189,13 +182,7 @@ fun PhonePlayerScreen(
     Scaffold(
         timeText = {
             if (pagerState.currentPage == 0) {
-                TimeText(
-                    contentPadding = PaddingValues(top = 13.dp),
-                    timeTextStyle = TimeTextDefaults.timeTextStyle(
-                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                        fontSize = 12.sp,
-                    ),
-                )
+                FaceClock(icon = Icons.Rounded.Smartphone, description = "Plays on the phone", colors = colors)
             }
         },
         positionIndicator = {
@@ -294,121 +281,59 @@ fun PhonePlayerScreen(
                         )
                     }
 
-                    PlayerRings(bookProgress = progress, chapterProgress = chapterProgress, colors = colors, moreHint = faceRoom() == FaceRoom.FULL) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            val room = faceRoom()
-                            if (room == FaceRoom.FULL) {
-                                Text(
-                                    text = s.author.orEmpty(),
-                                    style = MaterialTheme.typography.caption2,
-                                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.65f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                            Text(
-                                text = s.title.orEmpty(),
-                                style = MaterialTheme.typography.title3,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .slidingTitle(),
-                            )
-                            if (!s.chapter.isNullOrBlank() && room != FaceRoom.LEAST) {
-                                Text(
-                                    text = s.chapter,
-                                    style = MaterialTheme.typography.caption3,
-                                    color = colors.accentSoft,
-                                    maxLines = 1,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .slidingTitle(),
-                                )
-                            }
-
-                            Spacer(Modifier.height(2.dp))
-
-                            val lines = timeLines(
-                                positionMs = positionMs,
-                                durationMs = s.durationMs,
-                                chapterStartMs = s.chapterStartMs,
-                                chapterEndMs = s.chapterEndMs,
-                                timeScale = timeScale,
-                            )
-                            Text(
-                                text = lines.first,
-                                style = MaterialTheme.typography.caption3,
-                                color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                                maxLines = 1,
-                                textAlign = TextAlign.Center,
-                            )
-                            val second = lines.second
-                            if (second != null && room == FaceRoom.FULL) {
-                                Text(
-                                    text = second,
-                                    style = MaterialTheme.typography.caption3,
-                                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
-                                    maxLines = 1,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-
-                            Spacer(Modifier.height(4.dp))
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(if (room == FaceRoom.FULL) 10.dp else 3.dp),
-                                modifier = Modifier.wrapContentWidth(unbounded = true),
-                            ) {
-                                SkipButton(
-                                    seconds = s.skipBackSec,
-                                    forward = false,
-                                    colors = colors,
-                                    onClick = { scope.launch { commands.skipBack() } },
-                                )
-                                PlayPauseButton(
-                                    isPlaying = isPlaying,
-                                    colors = colors,
-                                    spinning = waiting,
-                                    size = if (room == FaceRoom.FULL) 58.dp else 54.dp,
-                                    onClick = {
-                                        val itemId = s.itemId
-                                        if (isPlaying || itemId == null) {
-                                            expectPlaying = !isPlaying
-                                            PlayerStateStore.cancelStart()
-                                        } else {
-                                            PlayerStateStore.expectStart(itemId)
-                                        }
-                                        scope.launch { if (!commands.playPause()) PlayerStateStore.cancelStart() }
-                                    },
-                                )
-                                SkipButton(
-                                    seconds = s.skipForwardSec,
-                                    forward = true,
-                                    colors = colors,
-                                    onClick = { scope.launch { commands.skipForward() } },
-                                )
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                FaceActionChip(action = faceAction, actions = actions, enabled = true, hasChapters = s.chapterCount > 0)
-                                if (sleepChip != null && faceAction != FaceAction.SLEEP) {
-                                    SleepChip(label = sleepChip, onClick = actions.onSleepTap)
+                    PlayerRing(progress = progress, chapterProgress = chapterProgress, colors = colors, moreHint = faceRoom() == FaceRoom.FULL) {
+                        val lines = timeLines(
+                            positionMs = positionMs,
+                            durationMs = s.durationMs,
+                            chapterStartMs = s.chapterStartMs,
+                            chapterEndMs = s.chapterEndMs,
+                            timeScale = timeScale,
+                        )
+                        PlayerFaceContent(
+                            itemId = s.itemId,
+                            author = s.author,
+                            title = s.title,
+                            chapter = s.chapter,
+                            bookTime = FaceTime(lines.first, progress),
+                            chapterTime = lines.second?.let { FaceTime(it, chapterProgress ?: 0f) },
+                            status = null,
+                            statusIsError = false,
+                            colors = colors,
+                            isPlaying = isPlaying,
+                            spinning = waiting,
+                            skipBackSec = s.skipBackSec,
+                            skipForwardSec = s.skipForwardSec,
+                            skipEnabled = true,
+                            onSkipBack = { scope.launch { commands.skipBack() } },
+                            onSkipForward = { scope.launch { commands.skipForward() } },
+                            onPlayPause = {
+                                val itemId = s.itemId
+                                if (isPlaying || itemId == null) {
+                                    expectPlaying = !isPlaying
+                                    PlayerStateStore.cancelStart()
+                                } else {
+                                    PlayerStateStore.expectStart(itemId)
                                 }
+                                scope.launch { if (!commands.playPause()) PlayerStateStore.cancelStart() }
+                            },
+                        ) {
+                            val timerChip = sleepChip != null && faceAction != FaceAction.SLEEP
+                            FaceActionChip(
+                                action = faceAction,
+                                actions = actions,
+                                colors = colors,
+                                enabled = true,
+                                hasChapters = s.chapterCount > 0,
+                                iconOnly = timerChip,
+                            )
+                            if (timerChip) {
+                                FaceChip(
+                                    label = sleepChip,
+                                    icon = Icons.Rounded.Bedtime,
+                                    description = "Sleep timer",
+                                    colors = colors,
+                                    onClick = actions.onSleepTap,
+                                )
                             }
                         }
                     }

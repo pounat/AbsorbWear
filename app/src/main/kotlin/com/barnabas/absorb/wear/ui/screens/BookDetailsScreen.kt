@@ -63,7 +63,7 @@ import com.barnabas.absorb.wear.ui.components.BookCover
 import com.barnabas.absorb.wear.ui.components.PlayOnPicker
 import com.barnabas.absorb.wear.ui.components.PlayPauseButton
 import com.barnabas.absorb.wear.ui.components.PlayTargetChip
-import com.barnabas.absorb.wear.ui.components.PlayerRings
+import com.barnabas.absorb.wear.ui.components.PlayerRing
 import com.barnabas.absorb.wear.ui.components.rememberCoverColors
 import com.barnabas.absorb.wear.ui.components.rememberOutputName
 import kotlinx.coroutines.Dispatchers
@@ -179,7 +179,7 @@ fun BookDetailsScreen(
                 ),
         )
 
-        PlayerRings(bookProgress = fraction, chapterProgress = null, colors = colors) {
+        PlayerRing(progress = fraction, colors = colors) {
             // Title, author and facts are separate rows so each shrinks and
             // fades at the round edge instead of running into it.
             RoundList(state = listState) {

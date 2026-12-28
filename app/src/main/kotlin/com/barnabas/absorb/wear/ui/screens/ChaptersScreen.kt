@@ -27,6 +27,7 @@ import androidx.wear.compose.material.Text
 import com.barnabas.absorb.wear.api.ChapterList
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.download.DownloadStore
+import com.barnabas.absorb.wear.download.keepKey
 import com.barnabas.absorb.wear.playback.Chapter
 import com.barnabas.absorb.wear.playback.PlaybackManager
 import com.barnabas.absorb.wear.player.PlayerStateStore
@@ -74,8 +75,8 @@ fun ChaptersScreen(creds: Credentials?, source: String, onBack: () -> Unit) {
             return@LaunchedEffect
         }
         if (!PlayerStateClient.seedChapters(context) || PlayerStateStore.chapters.value?.itemId != itemId) {
-            val found = DownloadStore.books.value[itemId]?.session?.chapters?.takeIf { it.isNotEmpty() }
-                ?: creds?.let { ChapterList.load(it, itemId) }
+            val found = DownloadStore.books.value[keepKey(itemId, phone?.episodeId)]?.session?.chapters?.takeIf { it.isNotEmpty() }
+                ?: creds?.let { ChapterList.load(it, itemId, phone?.episodeId) }
             if (found != null) PlayerStateStore.updateChapters(itemId, found)
         }
         looked = true

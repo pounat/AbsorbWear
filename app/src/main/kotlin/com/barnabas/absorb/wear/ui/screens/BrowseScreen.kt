@@ -45,6 +45,7 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.barnabas.absorb.wear.api.CompanionPodcasts
 import com.barnabas.absorb.wear.api.LibraryRepository
 import com.barnabas.absorb.wear.auth.Credentials
 import com.barnabas.absorb.wear.player.PlayerStateStore
@@ -176,7 +177,8 @@ fun BrowsePage(
                     )
                 }
             }
-            item {
+            val onPodcasts = selectedLibrary?.takeIf { it.serverUrl == creds.serverUrl }?.id == CompanionPodcasts.LIBRARY_ID
+            if (!onPodcasts) item {
                 ShelfCard(
                     label = "Lists",
                     caption = if (creds.isBookOrbit) "Collections" else "Playlists and collections",

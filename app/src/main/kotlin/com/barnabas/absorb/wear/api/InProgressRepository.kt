@@ -3,6 +3,8 @@ package com.barnabas.absorb.wear.api
 import android.util.Log
 import com.barnabas.absorb.wear.auth.CredentialStore
 import com.barnabas.absorb.wear.auth.Credentials
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 
 /**
  * One-shot fetch of "Continue Listening" candidates. The watch uses these
@@ -31,7 +33,7 @@ class InProgressRepository(private val creds: Credentials) {
     }
 
     private suspend fun fetchForBackend(limit: Int): AbsorbHttpClient.Result<List<InProgressItem>> {
-        if (creds.isBookOrbit) return fetchBookOrbit(limit)
+        if (creds.isBookOrbit) return withEpisodes(fetchBookOrbit(limit), limit)
         val abs = fetchAudiobookshelf(limit)
         // A phone build from before the server type travelled with the
         // session pushes BookOrbit credentials labelled as Audiobookshelf.
@@ -66,6 +68,27 @@ class InProgressRepository(private val creds: Credentials) {
         }
     }
 
+    /** The companion's episodes in progress among BookOrbit's books. Neither
+     *  says when against the other, so they take turns. */
+    private suspend fun withEpisodes(
+        books: AbsorbHttpClient.Result<List<InProgressItem>>,
+        limit: Int,
+    ): AbsorbHttpClient.Result<List<InProgressItem>> {
+        if (books !is AbsorbHttpClient.Result.Ok || !CompanionPodcasts.available(creds)) return books
+        val r = CompanionPodcasts.client(creds).get(
+            "/api/libraries/${CompanionPodcasts.LIBRARY_ID}/personalized?shelves=continue-listening&limit=$limit",
+            ListSerializer(EpisodeShelf.serializer()),
+        )
+        if (r !is AbsorbHttpClient.Result.Ok) {
+            Log.w(TAG, "episodes in progress: $r")
+            return books
+        }
+        return AbsorbHttpClient.Result.Ok(takeTurns(books.value, r.value.flatMap { it.entities }))
+    }
+
+    @Serializable
+    private data class EpisodeShelf(val entities: List<InProgressItem> = emptyList())
+
     private suspend fun fetchBookOrbit(limit: Int): AbsorbHttpClient.Result<List<InProgressItem>> {
         val result = client.get(
             path = "/api/v1/dashboard/scrollers/continue-listening?limit=${limit.coerceIn(1, 50)}",
@@ -88,5 +111,12 @@ class InProgressRepository(private val creds: Credentials) {
             is AbsorbHttpClient.Result.Unauthorized -> AbsorbHttpClient.Result.Unauthorized(result.code)
             is AbsorbHttpClient.Result.Failed -> AbsorbHttpClient.Result.Failed(result.message, result.code)
         }
+    }
+}
+
+internal fun <T> takeTurns(first: List<T>, second: List<T>): List<T> = buildList {
+    for (i in 0 until maxOf(first.size, second.size)) {
+        first.getOrNull(i)?.let { add(it) }
+        second.getOrNull(i)?.let { add(it) }
     }
 }

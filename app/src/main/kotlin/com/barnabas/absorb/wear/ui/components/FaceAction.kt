@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BookmarkAdd
@@ -27,10 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.CompactChip
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.Text
 import com.barnabas.absorb.wear.playback.PlaybackManager.PlayTarget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.material.icons.rounded.Speed
 
 /**
  * The player's extra actions: one sits on the face as a small chip under
@@ -101,11 +97,19 @@ class PlayerActions(
     val onStop: () -> Unit,
 )
 
-private class ChipSpec(val label: String, val icon: ImageVector?, val enabled: Boolean, val onClick: () -> Unit)
+private class ChipSpec(val label: String, val icon: ImageVector, val enabled: Boolean, val onClick: () -> Unit)
 
-/** The action on the face, as a small chip under the transport. */
+/** The action on the face, as a small chip under the transport; [iconOnly]
+ *  when it shares the row. */
 @Composable
-fun FaceActionChip(action: FaceAction, actions: PlayerActions, enabled: Boolean, hasChapters: Boolean) {
+fun FaceActionChip(
+    action: FaceAction,
+    actions: PlayerActions,
+    colors: PlayerColors,
+    enabled: Boolean,
+    hasChapters: Boolean,
+    iconOnly: Boolean = false,
+) {
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(note) {
@@ -115,7 +119,7 @@ fun FaceActionChip(action: FaceAction, actions: PlayerActions, enabled: Boolean,
     }
     val phone = actions.playTarget == PlayTarget.PHONE
     val spec = when (action) {
-        FaceAction.SPEED -> ChipSpec(actions.speedLabel, null, enabled, actions.onSpeed)
+        FaceAction.SPEED -> ChipSpec(actions.speedLabel, Icons.Rounded.Speed, enabled, actions.onSpeed)
         FaceAction.BOOKMARK -> ChipSpec(
             note ?: "Bookmark",
             if (note == "Saved") Icons.Rounded.Check else Icons.Rounded.BookmarkAdd,
@@ -142,14 +146,15 @@ fun FaceActionChip(action: FaceAction, actions: PlayerActions, enabled: Boolean,
         )
         FaceAction.STOP -> ChipSpec("Stop", Icons.Rounded.Stop, enabled, actions.onStop)
     }
-    CompactChip(
-        onClick = spec.onClick,
+    // The speed is the chip's whole point, and a note has to be read.
+    val wordless = iconOnly && action != FaceAction.SPEED && note == null
+    FaceChip(
+        label = if (wordless) null else spec.label,
+        icon = spec.icon,
+        description = action.title,
+        colors = colors,
         enabled = spec.enabled,
-        icon = spec.icon?.let { icon ->
-            { Icon(icon, contentDescription = action.title, modifier = Modifier.size(ChipDefaults.SmallIconSize)) }
-        },
-        label = { Text(spec.label, maxLines = 1, softWrap = false) },
-        colors = ChipDefaults.secondaryChipColors(),
+        onClick = spec.onClick,
     )
 }
 

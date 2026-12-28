@@ -31,7 +31,8 @@ class BookmarkRepository(private val creds: Credentials) {
     private val client = AbsorbHttpClient(creds)
 
     suspend fun list(itemId: String): Result<List<Bookmark>> {
-        val r = if (creds.isBookOrbit) bookOrbitList(itemId) else absList(itemId)
+        val r = CompanionPodcasts.splitKey(creds, itemId)?.let { (show, episode) -> episodeList(show, episode) }
+            ?: if (creds.isBookOrbit) bookOrbitList(itemId) else absList(itemId)
         when (r) {
             is Result.Ok -> {
                 Log.i(TAG, "${r.value.size} bookmarks for $itemId on ${if (creds.isBookOrbit) "BookOrbit" else "Audiobookshelf"}")
@@ -44,7 +45,9 @@ class BookmarkRepository(private val creds: Credentials) {
     }
 
     suspend fun add(itemId: String, timeSec: Double, title: String): Result<Bookmark> {
-        val r = if (creds.isBookOrbit) bookOrbitAdd(itemId, timeSec, title) else absAdd(itemId, timeSec, title)
+        val r = CompanionPodcasts.splitKey(creds, itemId)?.let { (show, episode) ->
+            absAdd(CompanionPodcasts.client(creds), "/api/me/bookmarks/$show/$episode", timeSec, title)
+        } ?: if (creds.isBookOrbit) bookOrbitAdd(itemId, timeSec, title) else absAdd(client, "/api/me/item/$itemId/bookmark", timeSec, title)
         when (r) {
             is Result.Ok -> {
                 Log.i(TAG, "bookmark saved at ${timeSec.toLong()}s in $itemId")
@@ -57,7 +60,10 @@ class BookmarkRepository(private val creds: Credentials) {
     }
 
     suspend fun delete(itemId: String, bookmark: Bookmark): Result<Unit> {
-        val r = if (creds.isBookOrbit) {
+        val episode = CompanionPodcasts.splitKey(creds, itemId)
+        val r = if (episode != null) {
+            CompanionPodcasts.client(creds).deleteForStatus("/api/me/bookmarks/${episode.first}/${episode.second}/${bookmark.timeSec}")
+        } else if (creds.isBookOrbit) {
             val id = bookmark.id ?: return Result.Failed("No id")
             client.deleteForStatus("/api/v1/audiobooks/$itemId/bookmarks/$id")
         } else {
@@ -75,11 +81,7 @@ class BookmarkRepository(private val creds: Credentials) {
                     all.mapNotNull { e ->
                         val obj = e as? JsonObject ?: return@mapNotNull null
                         if (obj["libraryItemId"]?.jsonPrimitive?.content != itemId) return@mapNotNull null
-                        Bookmark(
-                            timeSec = obj["time"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0,
-                            title = obj["title"]?.jsonPrimitive?.content ?: "Bookmark",
-                            createdAtMs = obj["createdAt"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toLong() ?: 0L,
-                        )
+                        absBookmark(obj)
                     }.sortedByDescending { it.createdAtMs },
                 )
             }
@@ -88,12 +90,29 @@ class BookmarkRepository(private val creds: Credentials) {
         }
     }
 
-    private suspend fun absAdd(itemId: String, timeSec: Double, title: String): Result<Bookmark> {
+    private fun absBookmark(obj: JsonObject) = Bookmark(
+        timeSec = obj["time"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0,
+        title = obj["title"]?.jsonPrimitive?.content ?: "Bookmark",
+        createdAtMs = obj["createdAt"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toLong() ?: 0L,
+    )
+
+    private suspend fun episodeList(show: String, episode: String): Result<List<Bookmark>> =
+        when (val r = CompanionPodcasts.client(creds).get("/api/me/bookmarks/$show/$episode", JsonElement.serializer())) {
+            is Result.Ok -> Result.Ok(
+                ((r.value as? JsonObject)?.get("bookmarks") as? JsonArray).orEmpty()
+                    .mapNotNull { (it as? JsonObject)?.let(::absBookmark) }
+                    .sortedByDescending { it.createdAtMs },
+            )
+            is Result.Unauthorized -> Result.Unauthorized(r.code)
+            is Result.Failed -> Result.Failed(r.message, r.code)
+        }
+
+    private suspend fun absAdd(client: AbsorbHttpClient, path: String, timeSec: Double, title: String): Result<Bookmark> {
         val body = buildJsonObject {
             put("time", timeSec.toLong())
             put("title", title)
         }.toString()
-        return when (val r = client.post("/api/me/item/$itemId/bookmark", body, JsonElement.serializer())) {
+        return when (val r = client.post(path, body, JsonElement.serializer())) {
             is Result.Ok -> {
                 val obj = r.value as? JsonObject
                 Result.Ok(
